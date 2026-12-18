@@ -43,3 +43,13 @@ M4 `1397489ce25695e429c59ded74696fb2720401e4` の後、MIT 原本の watch-pr �
 M5 `0fc085153afb1d1939a389aae0de15fe9edf2c3f` に続き、TLC と Lean についてコンパイラ、出力規約、説明を維持し、起動、ツール探索、停止と出力先検査を Node 向けに変更した。Lean の単独入力パスの欠落を試験で発見し修正。TermMode の本家には proof.mmd がないので、有るべきファイルの集合そのものも比較するようにした。CLI が長い本文を途中で切る実測を受け、各形式の詳細を分冊し、入口から必読にした。
 
 T11 は実際の入口で本家の検証記録を読ませ、TLA+ 24 件と Lean 10 件の図と報告をバイト比較。Lean の facts は JSON として比較。既存・リンク出力保護、500 と 501 の報告値、異常終了、SIGINT 130 と SIGTERM 143 を Linux 上で確認した。計 24 Python、5 Node 試験成功。9 件の view 付き入力は第三者モジュールを実行しないため対象外。TLC、Lean、Lake、Pele の実行は未検証。信頼済みローカル版を明示し、自動取得や記録再生用の環境変数を製品に残していない。強制終了時のプロセス掃除と Windows の既存空フォルダへの一括配置は完全に保証できない。
+
+## M7 導入と配布の完成候補
+
+M6 `00fa6481c62a420ebb56f30d088ab73e634468ec` の後に利用ガイド 10 章と取得・導入・更新・解除の入口を整えた。導入は Codex のローカル marketplace と CLI が担当し、独自の環境書換え処理は置いていない。`pstack` の OS 別入口は確認、一覧、説明だけ。`files.txt` は 291 件の固定リストで mode も含む。原著の挿絵 6 枚とログのひな型を照合し、導入物に開発記録や別の原本を同梱しない。出力した配布 tree は `20a57372a5a66ad4ffdefbf538806b23c2f0d3ec`。
+
+- 実 CLI 0.172.0-alpha.2 が明示呼出し時に長い SKILL.md を途中で切ることを発見。poteto-mode の原則一覧、poteto-help の一覧、statechart の詳細を参照先へ分け、入口は 7,600 バイト以下に保つ。この値は当環境での回帰検査用でホスト共通の仕様とは扱わない。全 60 件の実プロンプトで本文の末尾まで照合した。
+- 使い捨ての HOME と CODEX_HOME、空のプロジェクトで app-server の skills/list と CLI を実走。実体、説明、qualified name、版、キャッシュ、導入・再導入・無効化・仮の次版・解除と既存設定保全を確認。同じ `teach` と `pstack:teach` が並び、別のパスの同名 marketplace は拒否された。未登録の 2 役は候補に現れず、明示的に置いた場合だけ CLI の委任先候補に現れた。子の起動と実際の推論は行っていない。
+- `exec` には隔離したループバックの固定応答を使い、課金、外部 API、実サービスの接続、モデル判断を伴わない。`--sandbox read-only` を維持。ホストの共通 daemon ディレクトリを CLI が使えないため、空の検査プロジェクトで `project_doc_max_bytes=0` とし、AGENTS.md の読み合わせは未確認。[該当版の daemon 実装](https://github.com/openai/codex/blob/rust-v0.172.0-alpha.2/codex-rs/uds/src/daemon_directory.rs) を参照。実ユーザーの設定・認証は使用せず、テストで収集した要求本文も保存しない。
+- 28 Python、5 Node 試験成功。Linux sh の 8 入口を 20 ケースで Node と比較し、Node 不足時は 8 入口で 127。接続可能な計算機は Linux 1 台。主枝の Push に対する Actions 実行 0、管理下ツリーに workflow ファイルなし。コネクタの一般 fetch では Actions 定義一覧を取得できないため、専用の実行照会と tree を使用。新しい外部 CI は有効化しなかった。Windows の比較用試験は同じ `platform_checks.py` から動く。ネイティブ Windows、Desktop、Cloud、Cursor の実走を推定しない。
+- さらに `native_cli.py --matrix` では、60 件の適用例と反例、拡張子混在、Benny 名、設定拒否、離脱を含む自然文 130 件、明示呼出し 60 件を別々の新規プロセスで観察した。自然文では setup-pstack だけが候補で本文の自動添付は 0、明示時は 60 件すべて所定パスと全文が一致。実モデルが同じ判断をするかは未検証。

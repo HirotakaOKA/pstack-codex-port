@@ -1,5 +1,7 @@
 @echo off
 setlocal DisableDelayedExpansion
-where.exe /q node.exe || (echo Node.js is required 1>&2 & exit /b 127)
-node.exe "%~dp0history.mjs" %*
+set "PSTACK_NODE="
+for %%I in (node.exe) do set "PSTACK_NODE=%%~$PATH:I"
+if not defined PSTACK_NODE (echo Node.js is required 1>&2 & exit /b 127)
+"%PSTACK_NODE%" "%~dp0history.mjs" %*
 exit /b %errorlevel%
