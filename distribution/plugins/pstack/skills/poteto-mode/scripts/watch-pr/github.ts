@@ -1,3 +1,4 @@
+import { program } from "../../../../programs.mjs";
 import { spawn } from "node:child_process";
 import type * as T from "./types.ts";
 import { nonEmpty, parsePrNumber } from "./types.ts";
@@ -29,25 +30,29 @@ export class ChecksUnavailable extends WatcherQueryError {
 }
 function run(argv: readonly [string, ...string[]]): Promise<CommandResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn(argv[0], argv.slice(1), {
-      timeout: 30_000, windowsHide: true,
+    const child = spawn(program(argv[0]), argv.slice(1), {
+      timeout: 30_000, windowsHide: true, killSignal: "SIGKILL",
       env: { ...process.env, GH_PROMPT_DISABLED: "1", GH_NO_UPDATE_NOTIFIER: "1",
              GH_NO_EXTENSION_UPDATE_NOTIFIER: "1", GH_HOST: "github.com" },
       stdio: ["ignore", "pipe", "pipe"],
     });
+    let overflow = false;
     let stdout = "";
     let stderr = "";
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
     child.stdout.on("data", (chunk: string) => {
-      if (stdout.length + chunk.length > 16_777_216) child.kill();
+      if (stdout.length + chunk.length > 16_777_216) {
+        overflow = true;
+        child.kill("SIGKILL");
+      }
       else stdout += chunk;
     });
     child.stderr.on("data", (chunk: string) => {
       if (stderr.length < 4096) stderr += chunk.slice(0,4096);
     });
     child.on("error", reject);
-    child.on("close", (code) => resolve({ code: code ?? -1, stdout, stderr }));
+    child.on("close", (code) => resolve({ code: overflow ? -1 : (code ?? -1), stdout, stderr }));
   });
 }
 function parseJson(text: string, label: string): unknown {

@@ -40,6 +40,7 @@
 100644  plugins/pstack/LICENSE
 100644  plugins/pstack/assets/logo.png
 100644  plugins/pstack/plugin.json
+100644  plugins/pstack/programs.mjs
 100644  plugins/pstack/roles/comment-sicko.toml
 100644  plugins/pstack/roles/poteto-agent.toml
 100644  plugins/pstack/skills/architect/SKILL.md

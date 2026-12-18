@@ -1,3 +1,4 @@
+import { program } from "../../../programs.mjs";
 import { Buffer } from "node:buffer";
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -162,7 +163,7 @@ async function findTlc() {
   if (!TLA2TOOLS || !path.isAbsolute(TLA2TOOLS) || !fs.statSync(TLA2TOOLS).isFile())
     throw new Error("Set TLA2TOOLS to an absolute, trusted local tla2tools.jar. No download was attempted.");
   if (JAVA && !path.isAbsolute(JAVA)) throw new Error("JAVA must be a trusted absolute path.");
-  return { jar: TLA2TOOLS, java: JAVA || "java" };
+  return { jar: TLA2TOOLS, java: JAVA || program("java") };
 }
 
 const exitClass = (status: number | null) =>

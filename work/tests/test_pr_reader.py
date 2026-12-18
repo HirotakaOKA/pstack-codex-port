@@ -144,3 +144,16 @@ class Reader(unittest.TestCase):
         for case in ['wrong-trunk','bad-date','bad-sha','out-of-order']:
             with self.subTest(case=case):
                 self.run_case(case,7,*args)
+
+    def test_T15_T23_absolute_tool_only(self):
+        # Harmless shadow in the caller directory. Never consult an actual forge.
+        other=self.root/'gh'
+        other.write_text('#!/bin/sh\nexit 9\n')
+        other.chmod(0o700)
+        self.env['PATH']=os.pathsep.join(['.',str(self.root),self.env['PATH']])
+        self.assertEqual(self.run_case('ok',0)['kind'],'READY')
+        (self.root/'private/gh').unlink()
+        args=['--live','--owner','fixture','--repo','local','--pr','1','--status-only']
+        p=subprocess.run([str(WATCH),*args],cwd=self.root,capture_output=True,timeout=10,env=self.env)
+        self.assertEqual(p.returncode,7,(p.stdout[:200],p.stderr[:200]))
+        self.assertNotIn(b'READY',p.stdout)

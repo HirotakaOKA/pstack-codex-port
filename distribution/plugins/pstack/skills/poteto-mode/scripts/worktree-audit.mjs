@@ -1,4 +1,5 @@
 // Read-only inventory. No fetch, prune, remote calls, transcript search or deletion.
+import { program } from '../../../programs.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -10,10 +11,10 @@ const env = {...process.env, GIT_OPTIONAL_LOCKS:'0', GIT_TERMINAL_PROMPT:'0',
 for (const key of ['GIT_DIR','GIT_WORK_TREE','GIT_INDEX_FILE','GIT_COMMON_DIR','GIT_OBJECT_DIRECTORY',
   'GIT_ALTERNATE_OBJECT_DIRECTORIES','GIT_CONFIG_COUNT','GIT_CONFIG_PARAMETERS']) delete env[key]
 
-function git(root, args, allowed=[0]) {
-  const p = spawnSync('git', ['--no-pager','--no-optional-locks','-c','core.fsmonitor=false',
-    '-c','core.hooksPath=' + path.join(root,'.git','pstack-no-hooks'),'-C',root,...args],
-    {env, encoding:'buffer', windowsHide:true, timeout:30000, maxBuffer:16*1024*1024})
+function git(root, args, allowed=[0], input=undefined) {
+  const p = spawnSync(program('git'), ['--no-pager','--no-optional-locks','-c','core.fsmonitor=false',
+    '-c','core.hooksPath=/dev/null','-C',root,...args],
+    {env, input, encoding:'buffer', windowsHide:true, timeout:30000, maxBuffer:16*1024*1024})
   if (p.error || !allowed.includes(p.status)) throw new Error('unable to inspect ' + args[0])
   if (p.status) return null
   return new TextDecoder('utf-8',{fatal:true}).decode(p.stdout)
@@ -70,8 +71,25 @@ function classify(item, index, base, facts) {
     entry.age=Math.floor((Date.now()/1000-timestamp)/86400)
     entry.merged=git(root,['merge-base','--is-ancestor',item.HEAD,base],[0,1])===null?'no':'YES'
     if (entry.merged !== 'YES') why.push('not-merged-or-squashed')
+    // Do not recurse into nested worktrees or run configured clean filters while reporting status.
+    if (git(root,['ls-files','--stage','-z']).split('\0').some(s=>s.startsWith('160000 '))) {
+      why.push('submodule')
+      return entry
+    }
+    const tracked=git(root,['ls-files','-z'])
+    if (tracked) {
+      const attrs=git(root,['check-attr','-z','--stdin','filter'],[0],Buffer.from(tracked)).split('\0')
+      if (attrs.pop()!=='' || attrs.length%3!==0 || attrs.length!==(tracked.split('\0').length-1)*3)
+        throw new Error('incomplete attributes')
+      for (let i=2;i<attrs.length;i+=3) {
+        if (!['unspecified','unset'].includes(attrs[i])) {
+          why.push('filter-requires-manual-review')
+          return entry
+        }
+      }
+    }
     const rows=git(root,['status','--porcelain=v1','--no-renames','-z','--untracked-files=all',
-      '--ignored=matching','--ignore-submodules=none']).split('\0').filter(Boolean)
+      '--ignored=matching','--ignore-submodules=all']).split('\0').filter(Boolean)
     const unknown=rows.filter(x=>x.startsWith('?? ')).length
     const ignored=rows.filter(x=>x.startsWith('!! ')).length
     const wip=rows.length-unknown-ignored
@@ -79,8 +97,6 @@ function classify(item, index, base, facts) {
     if (wip) why.push('wip')
     if (unknown) why.push('untracked')
     if (ignored) why.push('ignored')
-    if (git(root,['ls-files','--stage','-z']).split('\0').some(s=>s.startsWith('160000 ')))
-      why.push('submodule')
     const remote = branch && resolve(root,'refs/remotes/origin/'+branch)
     entry.remote = !remote?'missing':remote===item.HEAD?'same-local-ref':'different-local-ref'
     if (remote!==item.HEAD) why.push('remote-unconfirmed')
@@ -109,8 +125,11 @@ function classify(item, index, base, facts) {
 }
 
 function run() {
-  const {positionals,values} = parseArgs({allowPositionals:true,options:{
+  const {positionals,values,tokens} = parseArgs({tokens:true,allowPositionals:true,options:{
     base:{type:'string',short:'b'}, json:{type:'boolean'}, help:{type:'boolean',short:'h'}, evidence:{type:'string'}}})
+  const options=tokens.filter(t=>t.kind==='option').map(t=>t.name)
+  if (new Set(options).size!==options.length || (values.help && (positionals.length || options.length>1)))
+    throw new TypeError(help)
   if (values.help) {console.log(help); return}
   if (positionals.length>1 || values.base?.startsWith('-') || values.base==='') throw new TypeError(help)
   const root=path.resolve(positionals[0] ?? '.')

@@ -161,6 +161,21 @@ class Local(unittest.TestCase):
         for flags in [dict(pinned=True),dict(owned=False),dict(active=True),dict(fresh=False),
                       dict(pr='open'),dict(head='stale'),dict(base='other')]:
             self.assertEqual(with_facts(**flags)['bucket'],'hold')
+        entry(AUDIT,'-b','main','--base','main',repo,status=2,env=env)
+        entry(AUDIT,'--json','--json',repo,status=2,env=env)
+        entry(AUDIT,'--help','--evidence',ev,repo,status=2,env=env)
+        # A declared attribute alone must stop status. No external filter or submodule is configured.
+        attrs=wt/'.gitattributes'
+        attrs.write_text('.gitignore filter=local-only-fixture\\n')
+        held=by_path(query(status=1),wt)
+        self.assertIn('filter-requires-manual-review',held['reasons'])
+        self.assertEqual(held['dirty'],'unknown')
+        attrs.unlink()
+        git('-C',wt,'update-index','--add','--cacheinfo','160000,'+head+',fixture-link')
+        held=by_path(query(status=1),wt)
+        self.assertIn('submodule',held['reasons'])
+        self.assertEqual(held['dirty'],'unknown')
+        git('-C',wt,'update-index','--force-remove','fixture-link')
         (wt/'hidden').write_text('keep')
         (wt/'untracked file').write_text('data')
         (wt/'.gitignore').write_text('hidden\nother\n')

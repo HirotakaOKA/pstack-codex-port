@@ -26,7 +26,7 @@ class Package(unittest.TestCase):
     def test_T01_T10_allowlist_and_export(self):
         dest = self.root/'新しい 配布物'
         self.assertEqual(export(dest),tree(DIST).hex())
-        self.assertEqual(len(approved()),291)
+        self.assertEqual(len(approved()),292)
         with self.assertRaises(FileExistsError): export(dest)
         own = {p.relative_to(dest).as_posix() for p in dest.rglob('*') if p.is_file()}
         self.assertEqual(own,approved().keys())

@@ -14,7 +14,7 @@ Lauren Tan の [pstack 0.15.51](https://github.com/cursor/plugins/tree/8519d086d
 
 ## 取得と確認
 
-利用権限のあるアカウントで、信頼できる新しいフォルダーに取得します。取得には Git、プラグインの確認と補助コマンドには Node.js を使います。Node 24 系を推奨します。Windows ではネイティブの Node と Git を使い、WSL のパスを混ぜないでください。`codex plugin --help` で `marketplace`、`add`、`list`、`remove` が使える版を用意します。
+利用権限のあるアカウントで、信頼できる新しいフォルダーに取得します。取得には Git、プラグインの確認と補助コマンドには Node.js を使います。Node 24 系を推奨します。Node、Git、gh、Java は確認済みのインストールを利用してください。補助処理は Git、gh、既定の Java を信頼できる PATH の絶対ディレクトリから探します。作業フォルダー自体と相対ディレクトリは候補外です。Windows ではネイティブの Node と Git を使い、WSL のパスを混ぜないでください。`codex plugin --help` で `marketplace`、`add`、`list`、`remove` が使える版を用意します。
 
 ```sh
 git clone --depth 1 --single-branch --branch codex https://github.com/HirotakaOKA/pstack-codex-port.git
