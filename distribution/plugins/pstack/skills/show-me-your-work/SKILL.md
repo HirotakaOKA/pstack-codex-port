@@ -3,6 +3,8 @@ name: show-me-your-work
 description: "Keep a reviewable decision trail for long-running or unattended work: a TSV log with one row per decision (what, why, evidence, result). Local by default; commit it when a reviewer needs the trail to trust the result. Use for $pstack:show-me-your-work, autonomous or multi-phase runs, or work a human reviews after stepping away."
 ---
 
+If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.
+
 # Show me your work
 
 Follow [Codex boundaries](../../usage.md) for approved inputs, permissions, tools and delegation. Respect narrower requests and stop at their endpoint.

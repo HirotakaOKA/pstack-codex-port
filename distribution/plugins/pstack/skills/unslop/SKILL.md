@@ -3,6 +3,8 @@ name: unslop
 description: "Cut AI tells from any writing."
 ---
 
+If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.
+
 # Unslop
 
 Edit only the prose in scope. Keep quotations requested verbatim, code, names, paths, command syntax, legal text, exact quantities, negation and uncertainty intact. Apply the intent of English style rules naturally in the requested language, including Japanese. Check the result against those protected spans.

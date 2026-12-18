@@ -3,6 +3,8 @@ name: typescript-best-practices
 description: "TypeScript best practices. Use when reading or editing any .ts or .tsx file."
 ---
 
+If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.
+
 # TypeScript best practices
 
 Apply this only to `**/*.ts` and `**/*.tsx` within the selected scope, including a mixed diff. Do not auto-activate on a file extension. Apply the **[principle-type-system-discipline](../principle-type-system-discipline/SKILL.md)** principle skill first.

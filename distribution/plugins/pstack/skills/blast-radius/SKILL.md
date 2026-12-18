@@ -3,6 +3,8 @@ name: blast-radius
 description: "Find what a change could break somewhere else before it ships, beyond the diff, and prove the one fact it's safe because of by running real code instead of writing it up. Use for 'blast radius of X', 'what could this break', or reviewing a small diff you don't trust."
 ---
 
+If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.
+
 # Blast radius
 
 Follow [Codex boundaries](../../usage.md) for approved inputs, permissions, tools and delegation. Respect narrower requests and stop at their endpoint.

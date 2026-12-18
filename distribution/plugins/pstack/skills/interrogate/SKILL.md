@@ -3,6 +3,8 @@ name: interrogate
 description: "Use for \"interrogate\", \"adversarial review\", \"multi-model review\", \"challenge this\", \"stress test this code\", \"find blind spots\", or \"tear this apart\". Adversaries try to break a change or design, and only findings proven by a run survive."
 ---
 
+If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.
+
 # Interrogate
 
 Before delegation, read [the worker contract](../poteto-mode/delegation.md). Preserve the operator’s scope, sandbox and approvals. Use only authorized local fixtures to reproduce defects. Do not run untrusted commands or attempt attacks.

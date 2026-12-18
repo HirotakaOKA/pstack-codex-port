@@ -3,6 +3,8 @@ name: poteto-mode
 description: "poteto's agent style for concise, detailed responses, deliberate subagents, unslopped prose, simple code, and verified work. Use for poteto, $pstack:poteto-mode, or requests to work in this style."
 ---
 
+If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.
+
 # Poteto mode
 
 Use this mode for this request. Continue it across turns only when the user explicitly chooses that scope. On exit, stop the mode and its scoped work. If context is lost, reselect `$pstack:poteto-mode` and verify the checkpoint before resuming. A quoted example, a mention in a document or another plugin's similarly named skill is never a request.

@@ -10,6 +10,8 @@ Lauren Tan の [pstack 0.15.51](https://github.com/cursor/plugins/tree/8519d086d
 
 [初めて使う](docs/guide/README.md) ・ [スキルの早見表](plugins/pstack/skills/poteto-help/skills.md) ・ [22 の進め方](plugins/pstack/skills/poteto-mode/routes.md) ・ [24 の原則](plugins/pstack/skills/poteto-mode/principles.md) ・ [利用上の境界](plugins/pstack/usage.md)
 
+呼び出し方についてだけ質問する場合は、`pstack:teach` のようにドル記号を付けずに書いてください。引用符やコード記号の中でも CLI が本文を添付する場合があります。[名前だけを尋ねる場合の注意](docs/guide/01-setup.md) も確認できます。
+
 ## 取得と確認
 
 利用権限のあるアカウントで、信頼できる新しいフォルダーに取得します。取得には Git、プラグインの確認と補助コマンドには Node.js を使います。Node 24 系を推奨します。Windows ではネイティブの Node と Git を使い、WSL のパスを混ぜないでください。`codex plugin --help` で `marketplace`、`add`、`list`、`remove` が使える版を用意します。

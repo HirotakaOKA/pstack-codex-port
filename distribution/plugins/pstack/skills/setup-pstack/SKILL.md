@@ -3,6 +3,8 @@ name: setup-pstack
 description: "Configure pstack models and budget by role. Use for $pstack:setup-pstack, requests to configure pstack models, change the pstack budget, or revise earlier choices. Preview first and save only with consent."
 ---
 
+If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.
+
 # Setup pstack
 
 1. **Detect.** Use only the models and reasoning levels the present Codex host actually offers for delegation. Verify their vendor and family separately. A picker on another surface proves nothing here. Ask for the available names or offer parent inheritance if enumeration is unavailable. Do not query new services, probe credentials, launch a paid run or install anything.

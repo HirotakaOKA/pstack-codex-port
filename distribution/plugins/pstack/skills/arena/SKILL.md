@@ -3,6 +3,8 @@ name: arena
 description: "Spawn N parallel candidates at the same task, pick a base, graft the strongest parts of the losers into it. Use for $pstack:arena, 'arena this', 'throw it in the arena', or when one attempt at a non-trivial artifact would lock in the wrong shape."
 ---
 
+If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.
+
 # Arena
 
 Before delegation, read [the worker contract](../poteto-mode/delegation.md). Preserve the operator’s scope, sandbox and approvals. Use only authorized local fixtures to reproduce defects. Do not run untrusted commands or attempt attacks.

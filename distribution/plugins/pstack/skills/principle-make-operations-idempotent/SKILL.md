@@ -3,6 +3,8 @@ name: principle-make-operations-idempotent
 description: "Apply when designing commands, lifecycle steps, or processing loops that run amid crashes, restarts, and retries. Converge to the same end state regardless of partial prior runs."
 ---
 
+If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.
+
 # Make Operations Idempotent
 
 Design every state-changing operation to converge to the correct state however many times it runs and wherever the previous run stopped.

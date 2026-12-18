@@ -3,6 +3,8 @@ name: technical-writing
 description: "Layered technical-writing standard: Diátaxis structure, Google developer style sentences, STE instruction rules, Global English syntax. Use for $pstack:technical-writing or when writing or reviewing docs, RFCs, readmes, PR descriptions, or commit messages."
 ---
 
+If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.
+
 # Technical writing
 
 Edit only the prose in scope. Keep quotations requested verbatim, code, names, paths, command syntax, legal text, exact quantities, negation and uncertainty intact. Apply the intent of English style rules naturally in the requested language, including Japanese. Check the result against those protected spans.

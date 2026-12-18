@@ -3,6 +3,8 @@ name: swarm
 description: "Fan out N parallel workers, drain them, and return one report. Use for $pstack:swarm, 'swarm this', or parallel coverage, races, gauntlets, and exploration."
 ---
 
+If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.
+
 # Swarm
 
 Before delegation, read [the worker contract](../poteto-mode/delegation.md). Preserve the operator’s scope, sandbox and approvals. Use only authorized local fixtures to reproduce defects. Do not run untrusted commands or attempt attacks.

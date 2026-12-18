@@ -3,6 +3,8 @@ name: reflect
 description: "Mine the active transcript for durable learnings and route each to a concrete edit on an existing skill. Use when the user says reflect."
 ---
 
+If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.
+
 # Reflect
 
 Follow [Codex boundaries](../../usage.md) for approved inputs, permissions, tools and delegation. Respect narrower requests and stop at their endpoint.

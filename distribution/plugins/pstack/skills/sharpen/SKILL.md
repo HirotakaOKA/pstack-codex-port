@@ -3,6 +3,8 @@ name: sharpen
 description: "Make a task deeper, not bigger, then rewrite the prompt. Use for $pstack:sharpen."
 ---
 
+If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.
+
 I want a deeper version of this task, not a bigger one. Before rewriting it, do four things:
 
 1. Say what a top professional in this field would do here that I'm not asking for.

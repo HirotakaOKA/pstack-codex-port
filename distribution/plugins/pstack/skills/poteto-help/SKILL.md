@@ -3,6 +3,8 @@ name: poteto-help
 description: "Guides users through pstack setup, $pstack:poteto-mode, and picking the skill, playbook, or principle for a task. Type $pstack:poteto-help with a question."
 ---
 
+If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.
+
 # Poteto help
 
 Answer the user's question before suggesting setup. Start with the requested outcome and choose the smallest matching workflow. If troubleshooting, check the client, selected plugin source and the last actual step. Never start an example task, save settings or install anything just because someone asks for help.

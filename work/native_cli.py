@@ -475,6 +475,85 @@ def matrix_check(td):
     print('T03/T04/T22',len(natural),'natural and',len(explicit),'explicit in fresh CLI processes. No inference.')
 
 
+def route_check(td):
+    import csv,re
+    cli=Local(td)
+    cli.install()
+    before=cli.cfg.read_bytes()
+    skills=cli.cache/'skills'
+    mode=skills/'poteto-mode'
+    scenarios=list(csv.DictReader(Path('work/tests/routes.tsv').read_text().splitlines(),delimiter='\t'))
+    links=dict(re.findall(r'\|\[([a-z-]+)\]\((playbooks/[a-z-]+\.md)\)',(mode/'routes.md').read_text()))
+    assert len(links)==22 and sorted(links)==sorted(r['playbook'] for r in scenarios)
+    # This is the test driver following explicit relative references. It does not simulate a routing decision.
+    for file in [skills/'poteto-help/skills.md',mode/'principles.md',mode/'routes.md']:
+        for item in re.findall(r'\]\(([^)]+\.md)\)',file.read_text()):
+            src=(file.parent/item).resolve()
+            rel=src.relative_to(skills.resolve())
+            assert src.read_bytes()==(cli.src/'skills'/rel).read_bytes()
+    examples=[]
+    for row in scenarios:
+        action=mode/links[row['playbook']]
+        assert action.stem==row['playbook'] and row['first'] and row['boundary']
+        for column in ['positive','neighbor']:
+            examples.append('$pstack:poteto-mode '+row[column])
+    assert len(examples)==len(set(examples))==44
+    examples += ['$pstack:poteto-mode 計画だけ。実装や投稿はしないで。',
+                 '$pstack:poteto-mode この説明を言い換えるだけでいい。',
+                 '$pstack:poteto-mode レビューだけ。コードを変更しないで。',
+                 '$pstack:poteto-mode 保存済みの記録だけ読んで再現操作はしないで。']
+    entry=mode/'SKILL.md'
+    for i in range(0,len(examples),8):
+        batch=examples[i:i+8]
+        rows=capture(cli.env,cli.project,batch)
+        for req,prompt in zip(rows,batch,strict=True):
+            user='\n'.join(c['text'] for m in req['input'] if m.get('role')=='user'
+                           for c in m.get('content',[]) if 'text' in c)
+            assert prompt in user and re.findall(r'<name>pstack:([^<]+)</name>',user)==['poteto-mode']
+            attached=user.split('<path>'+str(entry)+'</path>\n',1)[1].split('\n</skill>',1)[0]
+            assert attached==entry.read_text()
+    assert before==cli.cfg.read_bytes() and not list(cli.project.iterdir())
+    cli.remove()
+    print('T05 real CLI entry only | 22 pairs and 4 narrower requests | local reference traversal by driver')
+
+def quote_check(td):
+    import hashlib,re
+    cli=Local(td)
+    cli.install()
+    before=cli.cfg.read_bytes()
+    cases=[('literal','この名前「$pstack:'+n+'」を実行せず引用してください。',[n]) for n in cli.names]
+    cases += [
+        ('negated','Do not run $pstack:teach. Give the spelling only.',['teach']),
+        ('code','Describe the command `$pstack:teach` without running it.',['teach']),
+        ('quoted','Explain the literal "$pstack:teach" only. Never run a skill.',['teach']),
+        ('example','これは説明用の `$pstack:setup-pstack` という例です。設定を変えないでください。',['setup-pstack']),
+        ('slash','Show /poteto-mode as a string. Do nothing else.',[]),
+        ('unqualified','$teach demo',[]),
+        ('unknown','$pstack:does-not-exist nothing',[]),
+        ('no-dollar','Explain what pstack:teach means.',[]),
+        ('repeated','$pstack:teach and $pstack:teach twice',['teach'])]
+    print('cli\tcase\tattached\tbody_sha256')
+    for i in range(0,len(cases),10):
+        group=cases[i:i+10]
+        rows=capture(cli.env,cli.project,[prompt for _,prompt,_ in group])
+        for req,(label,prompt,names) in zip(rows,group,strict=True):
+            user='\n'.join(c['text'] for m in req['input'] if m.get('role')=='user'
+                           for c in m.get('content',[]) if 'text' in c)
+            assert prompt in user
+            actual=re.findall(r'<name>pstack:([^<]+)</name>',user)
+            assert actual==names,(label,names,actual)
+            digest='-'
+            for n in names:
+                file=cli.cache/'skills'/n/'SKILL.md'
+                text=user.split('<path>'+str(file)+'</path>\n',1)[1].split('\n</skill>',1)[0]
+                assert text==file.read_text() and text==(cli.src/'skills'/n/'SKILL.md').read_text()
+                assert text.split('---',2)[2].strip().startswith('If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.')
+                digest=hashlib.sha256(text.encode('utf-8')).hexdigest()
+            print('\t'.join([cli.cli.split()[-1],label,','.join(names) or '-',digest]))
+    assert before==cli.cfg.read_bytes() and not list(cli.project.iterdir())
+    cli.remove()
+    print('T03/T04 quotes checked in 69 fresh processes. No inference.')
+
 def description_check(td):
     import hashlib,re
     cli=Local(td)
@@ -550,10 +629,10 @@ def description_check(td):
     print('T03 descriptions and policy control OK. All 60 complete for each mode. No inference.')
 
 if __name__=='__main__':
-    if sys.platform!='linux' or not __debug__ or sys.argv[1:] not in (['--offline'],['--capture'],['--matrix'],['--descriptions']):
-        raise SystemExit('Run with Linux Python 3.11+ without -O. Use --offline, --capture, --matrix or --descriptions.')
+    if sys.platform!='linux' or not __debug__ or sys.argv[1:] not in (['--offline'],['--capture'],['--matrix'],['--routes'],['--quotes'],['--descriptions']):
+        raise SystemExit('Run with Linux Python 3.11+ without -O. Use --offline, --capture, --matrix, --routes, --quotes or --descriptions.')
     os.chdir(Path(__file__).resolve().parents[1])
-    test={'--offline':offline_check,'--capture':capture_check,'--matrix':matrix_check,'--descriptions':description_check}[sys.argv[1]]
+    test={'--offline':offline_check,'--capture':capture_check,'--matrix':matrix_check,'--routes':route_check,'--quotes':quote_check,'--descriptions':description_check}[sys.argv[1]]
     if test==offline_check:
         offline()
     with tempfile.TemporaryDirectory(prefix='pst',dir=Path.cwd().parent) as td:

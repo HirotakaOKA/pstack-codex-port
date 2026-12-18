@@ -3,6 +3,8 @@ name: make-bot-ui
 description: "Design a button or dashboard that wakes a Grok Bot via an authorized webhook. Use for the sender key and private hosting flow. Verify the actual host capability before connecting."
 ---
 
+If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.
+
 # How to make a bot UI
 
 Start with the requested action, its inputs and a harmless local preview. Keep [Codex boundaries](../../usage.md). Building a page, accepting an event and completing an action are three distinct results.

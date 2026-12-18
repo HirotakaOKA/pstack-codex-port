@@ -21,6 +21,9 @@ class Skills(unittest.TestCase):
             self.assertNotEqual(case['positive'], case['counterexample'])
             req = read(source[n]).split('---',2)[2].strip()
             skill = read(port[n]).split('---',2)[2].strip()
+            prefix = 'If this skill is only quoted, negated or discussed as an example, answer that request without activating it or taking its actions.' + '\n\n'
+            self.assertTrue(skill.startswith(prefix),n)
+            skill=skill[len(prefix):]
             if n.startswith('principle-') and n not in ('principle-never-block-on-the-human','principle-guard-the-context-window'):
                 self.assertEqual(req,skill,n)
             if n not in ('poteto-help','make-bot-ui','setup-pstack','statechart'):
@@ -106,3 +109,30 @@ class Skills(unittest.TestCase):
         self.assertNotIn('allow_multiple:',read(root/'automate-me/SKILL.md'))
         for n in ['unslop','technical-writing']:
             contract(n+'/SKILL.md','verbatim','code','legal','Japanese','uncertainty')
+
+    def test_T05_routing_fixtures(self):
+        cases=list(csv.DictReader(read(Path(__file__).with_name('routes.tsv')).splitlines(), delimiter='\t'))
+        ref=UP/'skills/poteto-mode/playbooks'
+        self.assertCountEqual([p.stem for p in ref.glob('*.md')],[c['playbook'] for c in cases])
+        self.assertEqual(len(cases),22)
+        self.assertEqual(len({row[key] for key in ['positive','neighbor'] for row in cases}),44)
+        for row in cases:
+            self.assertTrue(row['first'] and row['boundary'])
+            self.assertIn('['+row['playbook']+']',read(PLUGIN/'skills/poteto-mode/routes.md'))
+
+    def test_T03_T04_recorded_hashes_match_delivery(self):
+        import hashlib
+        def table(file):
+            return list(csv.DictReader(read(Path(__file__).with_name(file)).splitlines(),delimiter='\t'))
+        quoted=table('quote-evidence.tsv')
+        cases=table('call-evidence.tsv')
+        self.assertEqual((len(quoted),len(cases)),(69,20))
+        names={s.parent.name:hashlib.sha256(s.read_bytes()).hexdigest() for s in (PLUGIN/'skills').glob('*/SKILL.md')}
+        self.assertCountEqual([r['attached'] for r in quoted if r['case']=='literal'],names.keys())
+        for row in [*quoted,*cases]:
+            self.assertEqual(row['cli'],'0.172.0-alpha.2')
+            self.assertEqual(row['body_sha256'],'-' if row['attached']=='-' else names[row['attached']])
+        for r in cases:
+            self.assertEqual(r['candidates'],'teach' if r['omit_skill_descriptions']=='false-control' else 'setup-pstack')
+            self.assertEqual(r['description_visible'],'-' if r['omit_skill_descriptions']=='true' else r['candidates'])
+            self.assertEqual(r['accessed_during_cli'],'60')
