@@ -11,7 +11,7 @@ Draw how a TLA+ system moves between states or how a Lean 4 proof works, in the 
 
 ## Run
 
-Use `node scripts/main.mjs`, `scripts/statechart` on Linux or `scripts\statechart.ps1` / `scripts\statechart.cmd` on Windows. Node 22.18+ on 22.x or 23.6+ with type stripping is required. Check all input code and external tools first. Use a trusted scratch copy, no production data or secrets. No dependencies are installed. View files execute JavaScript and require `--trust-view` after review. A Lake package can run code and requires `--allow-lake` and a separate authorization for any access it needs.
+Use `node scripts/main.mjs`, `scripts/statechart` on Linux or `scripts\statechart.ps1` / `scripts\statechart.cmd` on Windows. Node 22.18+ on 22.x or 23.6+ with type stripping is required. Check all input code and external tools first. Pass each option once. Use regular local files for the model, config, Lean input and view. Use a separate output directory with no concurrent writers. Use a trusted scratch copy, no production data or secrets. No dependencies are installed. View files execute JavaScript and require `--trust-view` after review. A Lake package can run code and requires `--allow-lake` and a separate authorization for any access it needs.
 
 ### TLA+ models
 
@@ -43,7 +43,7 @@ Run against a `.lean` file pinned to Lean `v4.34.1`, or a standalone `.lean` fil
 
 Before writing or checking a model, read the complete [TLA+ workflow](tla.md). For a proof read the complete [Lean workflow](lean.md). Stop if the relevant file is inaccessible. These contain the labeling rules, audit boundaries and report instructions. Require trusted inputs and a verified local toolchain. Use an isolated copy with no sensitive data or external access.
 
-Process exit 0 is a clean check, 1 is a counterexample or audit finding, 2 is a tool or input error. On interruption or an incomplete write, inspect the actual directory before resuming. Do not report a partial chart as a verified result. Prefer a new directory on Windows. A forced close can leave temporary files or workers on any host.
+Process exit 0 is a clean check, 1 is a counterexample or audit finding, 2 is a tool or input error. On interruption or an incomplete write, inspect the actual directory before resuming. Do not report a partial chart as a verified result. Prefer a new directory on Windows. An existing empty directory receives files individually with the report last, and an interrupted copy can be partial. A forced close can leave temporary files or workers on any host.
 
 ## Show the chart
 

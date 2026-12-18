@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { killGroup } from "./kill.ts";
+import { stopWorker } from "./kill.ts";
 import { shortName } from "./lean/ir.ts";
 import { messageOf } from "./run.ts";
 
@@ -20,12 +20,14 @@ compiles THEOREM's lemma dependency graph and proof tree to Mermaid flowcharts.
                  object for regions. colors gives each group blue, orange, purple, yellow,
                  teal, tan, or pink.
                  Lean exports: title, lemma(info), group(info), branch(info), caseLabel(tag, info).
+  --trust-view   Run code from the reviewed local --view module. Requires --view.
+  --allow-lake   Allow reviewed Lake package setup in a scratch copy (Lean only).
   --tactics      Show raw Lean tactic lines inside proof-tree boxes (Lean only).
   --out DIR      Output folder (must be new or empty).
                  TLA+ default: SPEC-chart. Lean default: <short-theorem>-proof beside FILE.lean.
 Exit code: 0 when every rule holds or the proof is clean, 1 when a rule breaks or the proof has
 an audit finding (sorry, error, open goal, native computation, or non-standard axiom), 2 on
-tool/check error, 130 or 143 on SIGINT or SIGTERM. Only exits 0 and 1 write output.`;
+tool/check error, 130 or 143 on SIGINT or SIGTERM. Only 0 and 1 confirm a complete result. Inspect the folder after any interruption or write error.`;
 
 if (process.argv.length === 3 && ["--help", "-h"].includes(process.argv[2])) {
   console.log(USAGE);
@@ -65,6 +67,7 @@ let allowLake = false;
 try {
   const args = parseArgs({
     allowPositionals: true,
+    tokens: true,
     options: {
       "trust-view": { type: "boolean" },
       "allow-lake": { type: "boolean" },
@@ -74,8 +77,14 @@ try {
       tactics: { type: "boolean" },
     },
   });
+  const seen = new Set<string>();
+  for (const token of args.tokens) {
+    if (token.kind !== "option") continue;
+    if (seen.has(token.name)) throw new Error("Duplicate --" + token.name + ".");
+    seen.add(token.name);
+  }
   const flags = args.values;
-  if (flags.view !== undefined && (!flags.view || !flags["trust-view"]))
+  if (flags.view !== undefined && (!flags.view.trim() || !flags["trust-view"]))
     throw new Error("View files execute code. Inspect the module, then pass --trust-view only for a trusted local view.");
   if (flags.view === undefined && flags["trust-view"]) throw new Error("Missing --view FILE.");
   if (flags.out !== undefined && !flags.out.trim()) throw new Error("Empty --out.");
@@ -102,7 +111,7 @@ try {
     if (flags.tactics === true) throw new Error("--tactics applies only to Lean files.");
     if (args.positionals.length !== 1) throw new Error("Give one SPEC.tla.");
     const [specFile] = args.positionals;
-    if (!specFile.endsWith(".tla") || !fs.statSync(specFile).isFile())
+    if (!specFile.endsWith(".tla"))
       throw new Error("Expected a local .tla file.");
     const configFile = flags.config ?? specFile.replace(/\.tla$/, ".cfg");
     const out = flags.out ?? specFile.replace(/\.tla$/, "-chart");
@@ -117,15 +126,17 @@ const codeOf = (error: unknown) =>
   error instanceof Error && "code" in error ? error.code : undefined;
 
 try {
-  if (command.mode === "tla" && !fs.existsSync(command.configFile))
-    throw new Error(`Cannot find the TLC config ${command.configFile}. Pass --config FILE.`);
-  if (
-    command.mode === "lean" &&
-    !fs.existsSync(command.leanFile)
-  )
-    throw new Error(`Cannot find Lean file ${command.leanFile}.`);
-  if (command.mode === "lean" && command.viewFile && !fs.existsSync(command.viewFile))
-    throw new Error(`Cannot find the view file ${command.viewFile}.`);
+  function requireFile(file: string, label: string) {
+    if (!file.trim() || !fs.lstatSync(file, { throwIfNoEntry: false })?.isFile())
+      throw new Error(label + " must be a regular local file, not a link. Check the input path.");
+  }
+  if (command.mode === "tla") {
+    requireFile(command.specFile, "The TLA+ spec");
+    requireFile(command.configFile, "The TLC config (--config FILE)");
+  } else {
+    requireFile(command.leanFile, "The Lean input");
+  }
+  if (command.viewFile) requireFile(command.viewFile, "The view");
 
   const { out } = command;
   const checkPath = () => {
@@ -163,6 +174,14 @@ try {
       `${out} is not empty. It has ${entries.sort()[0]}. The command writes only to a new or empty folder. Pass --out with a new folder.`,
     );
 
+  const initial = fs.lstatSync(dest, { throwIfNoEntry: false, bigint: true });
+  const unchanged = () => {
+    checkPath();
+    const now = fs.lstatSync(dest, { throwIfNoEntry: false, bigint: true });
+    if (initial?.dev !== now?.dev || initial?.ino !== now?.ino ||
+        (now && (!now.isDirectory() || fs.readdirSync(dest).length)))
+      throw new Error("Output changed during verification. Inspect it and use a new folder.");
+  };
   let base = path.dirname(dest);
   while (!fs.existsSync(base)) base = path.dirname(base);
   const stage = fs.mkdtempSync(path.join(base, `.${path.basename(dest)}.statechart-`));
@@ -171,7 +190,6 @@ try {
   let exitCode: number;
   try {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "statechart-"));
-    const runtime: string[] = [];
     const workerArgs =
       command.mode === "lean"
         ? [
@@ -191,7 +209,7 @@ try {
           ];
     const worker = spawn(
       process.execPath,
-      [...runtime, path.join(import.meta.dirname, "worker.ts"), ...workerArgs],
+      [path.join(import.meta.dirname, "worker.ts"), ...workerArgs],
       {
         detached: true,
         stdio: ["ignore", "inherit", "inherit"],
@@ -204,7 +222,7 @@ try {
     });
     await Promise.race([stopped, exited]);
     const running = worker.exitCode === null && worker.signalCode === null;
-    if (worker.pid !== undefined && running && stop) await killGroup(worker.pid);
+    if (worker.pid !== undefined && running && stop) await stopWorker(worker);
     const verdict = await exited;
     if (stop) {
       console.error(`${stop} stopped the check, so the command wrote nothing.`);
@@ -213,25 +231,22 @@ try {
       console.error(`${worker.signalCode} killed the check, so the command wrote nothing.`);
       exitCode = 2;
     } else if ((verdict === 0 || verdict === 1) && fs.existsSync(done)) {
-      checkPath();
+      const report = fs.readFileSync(path.join(done, "report.md"));
+      unchanged();
       fs.mkdirSync(path.dirname(dest), { recursive: true });
-      try {
-        if (process.platform === "win32" && fs.existsSync(dest)) {
-          if (fs.readdirSync(dest).length) throw new Error("Output changed during verification.");
-          const names = fs.readdirSync(done).sort((a,b) => Number(a === "report.md") - Number(b === "report.md"));
+      unchanged();
+      if (process.platform === "win32" && initial) {
+        const names = fs.readdirSync(done).sort((a,b) => Number(a === "report.md") - Number(b === "report.md"));
+        try {
           for (const name of names)
             fs.copyFileSync(path.join(done, name), path.join(dest, name), fs.constants.COPYFILE_EXCL);
-        } else {
-          fs.renameSync(done, dest);
+        } catch (error) {
+          throw new Error("Output incomplete. Inspect the folder before retrying. " + messageOf(error), { cause: error });
         }
-      } catch (error) {
-        if (codeOf(error) !== "ENOTEMPTY" && codeOf(error) !== "EEXIST") throw error;
-        throw new Error(
-          `${path.join(out, fs.readdirSync(dest).sort()[0])} appeared while the check ran, so the command wrote nothing. Pass --out with a new folder.`,
-          { cause: error },
-        );
+      } else {
+        fs.renameSync(done, dest);
       }
-      process.stdout.write(fs.readFileSync(path.join(dest, "report.md")));
+      process.stdout.write(report);
       console.log(`\nWrote ${out}`);
       exitCode = verdict;
     } else exitCode = 2;

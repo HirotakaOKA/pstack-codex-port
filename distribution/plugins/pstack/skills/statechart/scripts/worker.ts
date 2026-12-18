@@ -38,8 +38,8 @@ try {
     for (const [name, content] of compiled.files) {
       const fd = create(name);
       try {
-        fs.writeSync(fd, Buffer.from(content));
-        fs.writeSync(fd, "\n");
+        fs.writeFileSync(fd, Buffer.from(content));
+        fs.writeFileSync(fd, "\n");
       } finally {
         fs.closeSync(fd);
       }
@@ -57,8 +57,8 @@ try {
       const fd = create(name);
       try {
         for (const part of parts)
-          fs.writeSync(fd, typeof part === "string" ? Buffer.from(part) : part);
-        fs.writeSync(fd, "\n");
+          fs.writeFileSync(fd, typeof part === "string" ? Buffer.from(part) : part);
+        fs.writeFileSync(fd, "\n");
       } finally {
         fs.closeSync(fd);
       }

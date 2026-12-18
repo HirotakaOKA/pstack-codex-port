@@ -21,7 +21,18 @@ from pathlib import Path
 args=sys.argv[1:]
 src=Path(os.environ['RECORDS'])
 if '--version' in args:
+    if os.environ.get('READY'):
+        Path(os.environ['READY']).touch()
+        until=time.monotonic()+6
+        while not Path(os.environ['RESUME']).exists():
+            if time.monotonic()>until:
+                sys.exit(2)
+            time.sleep(.025)
     print('Lean (version '+os.environ.get('PIN','4.34.1')+')')
+elif args[0]=='setup-file':
+    assert args[1:]==['Clean.lean'] and Path.cwd().name=='Clean'
+    Path(os.environ['LAKE_MARK']).write_text(args[1])
+    print(json.dumps({'name':'Clean','isModule':False,'importArts':{}}))
 elif '--run' in args:
     output=Path(args[args.index('--run')+3])
     assert output.name=='facts.ndjson' and output.parent.name.startswith('statechart-lean-')
@@ -170,3 +181,94 @@ class Charts(unittest.TestCase):
                 if proc.poll() is None:
                     proc.kill()
                     proc.communicate()
+
+    def test_T11_reject_ambiguous_and_non_files(self):
+        out = self.root/'original'
+        other = self.root/'elsewhere'
+        custom = self.root/'local labels.mjs'
+        custom.write_text('export const title = "Local demonstration"\n')
+        second = self.root/'2nd.mjs'
+        second.write_text('export const title = "Second"\n')
+        for index,(kind,name,args) in enumerate([
+            ('corpus','Counter',['--out',other]),
+            ('corpus','Counter',['--view',custom,'--view',second,'--trust-view']),
+            ('corpus','Counter',['--trust-view','--trust-view','--view',custom]),
+            ('corpus','Counter',['--view','  ','--trust-view']),
+            ('corpus','Counter',['--config',self.root]),
+            ('lean-corpus','Clean',['--allow-lake','--allow-lake']),
+            ('lean-corpus','Clean',['--tactics','--tactics'])]):
+            out=self.root/('example '+str(index))
+            with self.subTest(args=args):
+                code,stdout,stderr=self.call(kind,name,out,*args)
+                self.assertEqual(code,2,(args,stderr[:250]))
+                self.assertNotIn('Wrote',stdout)
+                self.assertFalse(out.exists())
+        self.assertFalse(other.exists())
+        view_alias=self.root/'view-link.mjs'
+        view_alias.symlink_to(custom)
+        self.assertEqual(self.call('corpus','Counter',out,'--view',view_alias,'--trust-view')[0],2)
+        lean_file=self.root/'Clean/Clean.lean'
+        lean_file.unlink()
+        lean_file.mkdir()
+        self.assertEqual(self.call('lean-corpus','Clean',out)[0],2)
+        self.assertFalse(out.exists())
+
+    def test_T11_explicit_lake_only(self):
+        out=self.root/'result'
+        marker=self.root/'lake-called'
+        p=self.root/'Clean'
+        p.mkdir()
+        shutil.copyfile(CORPUS/'lean-corpus/Clean/Clean.lean',p/'Clean.lean')
+        (p/'lakefile.toml').write_text('name = "synthetic"\n')
+        approved=dict(self.env,LAKE_MARK=str(marker),PSTACK_LAKE='authorized')
+        code,_,err=self.call('lean-corpus','Clean',out,env=approved)
+        self.assertEqual(code,2,err)
+        self.assertIn('--allow-lake',err)
+        self.assertFalse(out.exists() or marker.exists())
+        code,_,err=self.call('lean-corpus','Clean',out,'--allow-lake',env=approved)
+        self.assertEqual(code,0,err)
+        self.assertEqual(marker.read_text(),'Clean.lean')
+        self.assertTrue((out/'report.md').is_file())
+
+
+    def test_T11_views_use_local_labels_only(self):
+        # Do not import any module bundled in a corpus. Exercise the recorded graphs with a local view.
+        custom=self.root/'local labels.mjs'
+        custom.write_text('export const title = "Local demonstration"\n')
+        sources=sorted(p.parent for p in (CORPUS/'corpus').glob('*/view.mjs'))
+        self.assertEqual(len(sources),9)
+        for src in sources:
+            with self.subTest(model=src.name):
+                out=self.root/('出力 '+src.name)
+                code,stdout,stderr=self.call('corpus',src.name,out,'--view',custom,'--trust-view')
+                self.assertEqual(code,1 if (src/'verdict-1.exit').exists() else 0,stderr[:600])
+                self.assertIn('Wrote',stdout)
+                self.assertIn('Local demonstration',(out/'chart.mmd').read_text())
+                self.assertTrue((out/'report.md').read_text().strip())
+                self.assertNotIn('unexpected execution',stderr)
+
+    def test_T11_changed_directory_is_not_replaced(self):
+        for original in [False,True]:
+            with self.subTest(original=original):
+                out=self.root/('reserved '+str(original))
+                if original: out.mkdir()
+                ready=self.root/('start '+str(original))
+                resume=self.root/('go '+str(original))
+                env=dict(self.env,READY=str(ready),RESUME=str(resume))
+                p=self.call('lean-corpus','Clean',out,env=env,wait=True)
+                try:
+                    limit=time.monotonic()+6
+                    while not ready.exists() and time.monotonic()<limit: time.sleep(.025)
+                    self.assertTrue(ready.is_file())
+                    if original: out.rename(self.root/'kept')
+                    out.mkdir()
+                    resume.touch()
+                    stdout,stderr=p.communicate(timeout=8)
+                    self.assertEqual(p.returncode,2,stderr[:200])
+                    self.assertIn(b'Output changed',stderr)
+                    self.assertNotIn(b'Wrote',stdout)
+                    self.assertEqual(list(out.iterdir()),[])
+                finally:
+                    if p.poll() is None:
+                        resume.touch()
+                        p.communicate(timeout=12)
