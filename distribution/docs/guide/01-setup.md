@@ -6,6 +6,12 @@
 
 プラグインが重複する場合は同じ名前を見て決めず、`pstack@pstack-local` と導入先の `skills/poteto-help/SKILL.md` を確認します。一覧にない場合は現在のプロファイル、マーケットプレイスのパス、導入版、有効状態、組織の制限を順に確認し、新しい会話を開きます。無効化したものを勝手に再登録しないでください。
 
+## 自然文で見つからないとき
+
+確実に指定するときは `$pstack:teach` のように名前で呼びます。`setup-pstack` 以外の59件には Codex の `allow_implicit_invocation: false` を指定しています。これらは自然文だけで自動選択されることを想定していません。明示したモードが必要な手順を開くことはあります。`setup-pstack` も候補に入るだけで、設定保存の同意は別です。
+
+[Codex CLI の公式仕様](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli) では 0.176.0 から、モデルに最初に渡す一覧は原則として名前と場所だけです。説明も渡したい場合に限り、利用するプロファイルで `[features]` 内の `omit_skill_descriptions = false` を選んで Codex を再起動できます。他のスキルの説明にも影響します。pstack のために設定を変える必要はありません。この設定で59件の明示専用の扱いが解除されることもありません。
+
 ## 予算を選ぶ
 
 > $pstack:setup-pstack 今の環境で選べるモデルだけで、予算 medium の9行を見せて。未確認の欄を明記し、保存は待って。

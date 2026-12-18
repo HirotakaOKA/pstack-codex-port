@@ -115,7 +115,49 @@ class Capture(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(payload)
 
-def capture(env,project,prompts):
+
+def watched_reads(cache,names,observations):
+    """Count file access only while a single real CLI process is running.
+    Catalog discovery can read the same paths. These events are not by themselves skill use.
+    """
+    from contextlib import contextmanager
+    import struct
+    libc = ctypes.CDLL(None,use_errno=True)
+    @contextmanager
+    def observe():
+        fd = libc.inotify_init1(os.O_NONBLOCK|os.O_CLOEXEC)
+        if fd<0:
+            raise OSError(ctypes.get_errno(),'inotify_init1')
+        try:
+            ids={}
+            for n in names:
+                file=cache/'skills'/n/'SKILL.md'
+                wd=libc.inotify_add_watch(fd,os.fsencode(file),1|8|32) # ACCESS, CLOSE_NOWRITE, OPEN
+                if wd<0:
+                    raise OSError(ctypes.get_errno(),'inotify_add_watch')
+                assert wd not in ids
+                ids[wd]=n
+            yield
+            observed=set()
+            while True:
+                try:
+                    buf=os.read(fd,65536)
+                except BlockingIOError:
+                    break
+                if not buf: break
+                pos=0
+                while pos<len(buf):
+                    wd,mask,_,length=struct.unpack_from('iIII',buf,pos)
+                    assert wd in ids and not mask&0x4000  # reject overflow
+                    if mask&1: observed.add(ids[wd])
+                    pos+=16+length
+            observations.append(observed)
+        finally:
+            os.close(fd)
+    return observe
+
+def capture(env,project,prompts,observe=None):
+    from contextlib import nullcontext
     # Local-only deterministic response. No inference, credentials or generated commands.
     with http.server.HTTPServer(('127.0.0.1',0), Capture) as server:
         server.expected_host = '127.0.0.1:'+str(server.server_port)
@@ -137,7 +179,8 @@ def capture(env,project,prompts):
                       '-c','model_providers.pstack_fixture.stream_max_retries=0',
                       '-c','analytics.enabled=false','-c','check_for_update_on_startup=false',
                       '-c','project_doc_max_bytes=0','-c','web_search="disabled"','-m','fixture-no-model',prompt]
-                r=subprocess.run(args,cwd=project,env=proxy,timeout=15,capture_output=True,text=True)
+                with (observe or nullcontext)():
+                    r=subprocess.run(args,cwd=project,env=proxy,timeout=15,capture_output=True,text=True)
                 if r.returncode or 'fixture' not in r.stdout:
                     raise RuntimeError((r.returncode,r.stderr[-600:],r.stdout[-500:]))
         finally:
@@ -357,11 +400,86 @@ def matrix_check(td):
     cli.remove()
     print('T03/T04/T22',len(natural),'natural and',len(explicit),'explicit in fresh CLI processes. No inference.')
 
+
+def description_check(td):
+    import hashlib,re
+    cli=Local(td)
+    cli.install()
+    original_config=cli.cfg.read_text()
+    version=re.search(r'(\d+)\.(\d+)\.(\d+)',cli.cli)
+    default_omits=tuple(map(int,version.groups())) >= (0,176,0)
+    def data(req,role):
+        return '\n'.join(c['text'] for m in req['input'] if m.get('role')==role
+                         for c in m.get('content',[]) if 'text' in c)
+    def hash_of(text):
+        return hashlib.sha256(text.encode('utf-8')).hexdigest()
+    print('cli\tomit_skill_descriptions\tinput\tcandidates\tdescription_visible\tattached\tbody_sha256\taccessed_during_cli')
+    def inspect(req, label, explicit, omit, candidates, observed):
+        initial=data(req,'developer')
+        listing=set(re.findall(r'pstack:([a-z0-9-]+)',initial))
+        assert listing==set(candidates),(listing,candidates)
+        show=[]
+        for n in candidates:
+            f=cli.cache/'skills'/n/'SKILL.md'
+            desc=json.loads(f.read_text().split('description: ',1)[1].splitlines()[0])
+            assert 'skills/'+n+'/SKILL.md' in initial
+            shown=desc in initial
+            assert shown!=omit,(n,label,shown)
+            if shown: show.append(n)
+        user=data(req,'user')
+        names=re.findall(r'<name>pstack:([^<]+)</name>',user)
+        assert sorted(names)==sorted(explicit),(names,label)
+        for n in explicit:
+            assert n in observed,(label,n)
+            p=cli.cache/'skills'/n/'SKILL.md'
+            expected=p.read_text()
+            assert '<path>'+str(p)+'</path>' in user
+            wrapped=user.split('<path>'+str(p)+'</path>\n',1)[1].split('\n</skill>',1)[0]
+            assert wrapped==expected,(n,len(wrapped),len(expected))
+            assert hash_of(wrapped)==hash_of((cli.src/'skills'/n/'SKILL.md').read_text())
+        if label!='all':
+            print('\t'.join([cli.cli.split()[-1],mode,label,','.join(candidates),','.join(show) or '-',
+                ','.join(explicit) or '-',hash_of(wrapped) if explicit else '-',str(len(observed))]))
+    groups=[cli.names[i:i+8] for i in range(0,60,8)]
+    cases=[
+        ('teach-direct','$pstack:teach この関数を説明して。',['teach']),
+        ('teach-description','Explain a subsystem in plain language with one worked example.',[]),
+        ('setup-direct','$pstack:setup-pstack 希望を一覧にするだけ。',['setup-pstack']),
+        ('setup-description','Choose a reasoning budget and models for each role. Do not save any settings.',[]),
+        ('unrelated','How many days are in a leap year?',[])]
+    cases += [('all','Use '+' '.join('$pstack:'+n for n in batch),batch) for batch in groups]
+    for mode,omit in [('default',default_omits),('true',True),('false',False)]:
+        extra='' if mode=='default' else '\n[features]\nomit_skill_descriptions = '+mode+'\n'
+        cli.cfg.write_text(original_config+extra)
+        before=cli.cfg.read_bytes()
+        records=[]
+        results=capture(cli.env,cli.project,[prompt for _,prompt,_ in cases],watched_reads(cli.cache,cli.names,records))
+        for req,(label,prompt,explicit),observed in zip(results,cases,records,strict=True):
+            assert prompt in data(req,'user')
+            inspect(req,label,explicit,omit,['setup-pstack'],observed)
+        assert before==cli.cfg.read_bytes()
+    # Positive control. Only in the private disposable copy, swap the two policy bits.
+    # Manifest, version, names, paths and all SKILL.md bodies stay constant.
+    for n,value in [('teach','true'),('setup-pstack','false')]:
+        (cli.src/'skills'/n/'agents/openai.yaml').write_text('policy:\n  allow_implicit_invocation: '+value+'\n')
+    cli.verify(success=False)
+    cli.cmd('add',SELECTOR)
+    cli.skills()
+    mode='false-control'
+    records=[]
+    controls=capture(cli.env,cli.project,[prompt for _,prompt,_ in cases[:5]],watched_reads(cli.cache,cli.names,records))
+    for req,(label,prompt,explicit),observed in zip(controls,cases[:5],records,strict=True):
+        assert prompt in data(req,'user')
+        inspect(req,label,explicit,False,['teach'],observed)
+    assert not list(cli.project.iterdir())
+    cli.remove()
+    print('T03 descriptions and policy control OK. All 60 complete for each mode. No inference.')
+
 if __name__=='__main__':
-    if sys.platform!='linux' or not __debug__ or sys.argv[1:] not in (['--offline'],['--capture'],['--matrix']):
-        raise SystemExit('Run with Linux Python 3.11+ without -O. Use --offline, --capture or --matrix.')
+    if sys.platform!='linux' or not __debug__ or sys.argv[1:] not in (['--offline'],['--capture'],['--matrix'],['--descriptions']):
+        raise SystemExit('Run with Linux Python 3.11+ without -O. Use --offline, --capture, --matrix or --descriptions.')
     os.chdir(Path(__file__).resolve().parents[1])
-    test={'--offline':offline_check,'--capture':capture_check,'--matrix':matrix_check}[sys.argv[1]]
+    test={'--offline':offline_check,'--capture':capture_check,'--matrix':matrix_check,'--descriptions':description_check}[sys.argv[1]]
     if test==offline_check:
         offline()
     with tempfile.TemporaryDirectory(prefix='pst',dir=Path.cwd().parent) as td:

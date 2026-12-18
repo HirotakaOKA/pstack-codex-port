@@ -53,3 +53,7 @@ M6 `00fa6481c62a420ebb56f30d088ab73e634468ec` の後に利用ガイド 10 章と
 - `exec` には隔離したループバックの固定応答を使い、課金、外部 API、実サービスの接続、モデル判断を伴わない。`--sandbox read-only` を維持。ホストの共通 daemon ディレクトリを CLI が使えないため、空の検査プロジェクトで `project_doc_max_bytes=0` とし、AGENTS.md の読み合わせは未確認。[該当版の daemon 実装](https://github.com/openai/codex/blob/rust-v0.172.0-alpha.2/codex-rs/uds/src/daemon_directory.rs) を参照。実ユーザーの設定・認証は使用せず、テストで収集した要求本文も保存しない。
 - 28 Python、5 Node 試験成功。Linux sh の 8 入口を 20 ケースで Node と比較し、Node 不足時は 8 入口で 127。接続可能な計算機は Linux 1 台。主枝の Push に対する Actions 実行 0、管理下ツリーに workflow ファイルなし。コネクタの一般 fetch では Actions 定義一覧を取得できないため、専用の実行照会と tree を使用。新しい外部 CI は有効化しなかった。Windows の比較用試験は同じ `platform_checks.py` から動く。ネイティブ Windows、Desktop、Cloud、Cursor の実走を推定しない。
 - さらに `native_cli.py --matrix` では、60 件の適用例と反例、拡張子混在、Benny 名、設定拒否、離脱を含む自然文 130 件、明示呼出し 60 件を別々の新規プロセスで観察した。自然文では setup-pstack だけが候補で本文の自動添付は 0、明示時は 60 件すべて所定パスと全文が一致。実モデルが同じ判断をするかは未検証。
+
+## M8　完成候補を崩す検証
+
+[M7 への反例と修正](review.md) を重大度順に記録。PR の誤成功と期限、Benny の承認境界、モデルと予算、記録と作業コピー保護を修正し、該当モジュールを再試験した。追加の指定に従い [明示と暗黙の違い](invocation.md) を T03 で確認した。実際のプラグイン経路、3設定、反転した対照、ファイルのアクセスと添付の違いを記録。全体の再試験と配布照合は個々の反例対処後に行う。
