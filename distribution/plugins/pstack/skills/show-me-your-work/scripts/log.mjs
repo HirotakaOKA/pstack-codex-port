@@ -5,7 +5,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 const header = 'ts\tphase\tdecision\twhy\tevidence\tresult'
 const usage = 'usage: log <file> <phase> <decision> <why> <evidence> <result> | log --stdin <file>'
 const safe = cell => {
-  const s = cell.replace(/[\t\r\n\v\f\u0085\u2028\u2029]/g, ' ')
+  const s = cell.replace(/[\u0001-\u001f\u007f-\u009f\u2028\u2029]/g, ' ')
   return /^[\s\u0000-\u001f\ufeff]*[=+\-@]/u.test(s) ? "'" + s : s
 }
 
@@ -31,6 +31,22 @@ function prepare(folder) {
   }
 }
 
+function lastRow(fd, size) {
+  let tabs = 0
+  let pos = size - 1
+  const buffer = Buffer.alloc(4096)
+  while (pos > 0) {
+    const count = Math.min(buffer.length, pos)
+    pos -= count
+    if (fs.readSync(fd, buffer, 0, count, pos) !== count) throw new Error('changed log')
+    for (let i = count - 1; i >= 0; i--) {
+      if (buffer[i] === 10) return tabs === 5
+      if (buffer[i] === 9) tabs++
+    }
+  }
+  return tabs === 5
+}
+
 async function append(file, cells) {
   const dest = path.resolve(file)
   const guard = dest + '.lock'
@@ -52,7 +68,7 @@ async function append(file, cells) {
       const end = Buffer.alloc(1)
       fs.readSync(fd, start, 0, start.length, 0)
       fs.readSync(fd, end, 0, 1, st.size - 1)
-      if (start.toString().split(/\r?\n/)[0] !== header || end[0] !== 10)
+      if (start.toString().split(/\r?\n/)[0] !== header || end[0] !== 10 || !lastRow(fd,st.size))
         throw new Error('wrong header or incomplete final line')
     }
     const now = new Date().toISOString().slice(0, 19) + 'Z'
@@ -61,18 +77,22 @@ async function append(file, cells) {
     fs.fsyncSync(fd)
   } finally {
     if (fd !== undefined) fs.closeSync(fd)
+    const owner = fs.fstatSync(held)
     fs.closeSync(held)
+    const current = fs.lstatSync(guard)
+    if (owner.dev !== current.dev || owner.ino !== current.ino) throw new Error('lock replaced')
     fs.unlinkSync(guard)
   }
 }
 
 try {
   let [file, ...cells] = process.argv.slice(2)
-  if (file === '--stdin' && cells.length === 1) {
+  if (file === '--stdin') {
+    if (cells.length !== 1) throw new Error(usage)
     file = cells[0]
     cells = JSON.parse(fs.readFileSync(0, 'utf8').replace(/^\uFEFF/,''))
   }
-  if (!file || !Array.isArray(cells) || cells.length !== 5 ||
+  if (!file?.trim() || !Array.isArray(cells) || cells.length !== 5 ||
       cells.some(v => typeof v !== 'string' || v.includes('\0'))) throw new Error(usage)
   await append(file, cells)
 } catch (e) {

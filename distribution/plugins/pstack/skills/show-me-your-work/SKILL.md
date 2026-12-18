@@ -36,7 +36,7 @@ ts	phase	decision	why	evidence	result
 
 Write each entry the way you'd tell a teammate what you did. Plain words, concrete actions, no AI speak or abstract jargon (the **unslop** skill applies to log text too).
 
-Use `node scripts/log.mjs <logfile> <phase> <decision> <why> <evidence> <result>` from this skill directory. The equivalent OS entries are `log.sh`, `log.ps1` and `log.cmd` in scripts. Pass untrusted text as JSON on stdin with `--stdin`, never as shell syntax. The helper appends UTC and five single-line cells under a lock and prefixes spreadsheet formulas. On a conflict inspect the file before retrying.
+Use `node scripts/log.mjs <logfile> <phase> <decision> <why> <evidence> <result>` from this skill directory. The equivalent OS entries are `log.sh`, `log.ps1` and `log.cmd` in scripts. Pass untrusted text as JSON on stdin with `--stdin`, never as shell syntax. The helper appends UTC and five single-line cells under a lock and prefixes spreadsheet formulas. On a conflict inspect the file before retrying. A different header, missing final newline or wrong final column count stops the append. This is not a full audit of older rows.
 
 Log decision points and checkpoints, not every action: a fork chosen, a unit completed with its verification result, a pivot or revert with its trigger, a blocker surfaced, a gate fixed. For loop runs, one row per iteration. Skip the trivial and self-evident.
 

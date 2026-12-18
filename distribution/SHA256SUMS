@@ -129,8 +129,8 @@ a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428  plugins/pstack
 b72904befe96f4b5708f84a87f4ff19e0b187a63aee69872fb60a74f98c2a5f6  plugins/pstack/skills/poteto-mode/scripts/watch-pr/watch-pr.cmd
 d026c6c8e23ccf9367dda5cca550c8b48a96ee6dc93eb3dbe731d7758a72d462  plugins/pstack/skills/poteto-mode/scripts/watch-pr/watch-pr.ps1
 562e209560e79b54188fb79b03b9bb4b25ca16ed465264433c08f36d667aff6a  plugins/pstack/skills/poteto-mode/scripts/worktree-audit.cmd
-97fdab4abba0aaf0964e77f73578dbe287c4ad49386fa106fd0ee4f9bcef7fa2  plugins/pstack/skills/poteto-mode/scripts/worktree-audit.md
-7dfe2cd8980d65823819e67ba8a3f4e4723b672db65a7c3719078ad24bc86479  plugins/pstack/skills/poteto-mode/scripts/worktree-audit.mjs
+c2b5ac5e2e83832061f62bbb530359409cad961564e5d6bc73d09887d765f0c2  plugins/pstack/skills/poteto-mode/scripts/worktree-audit.md
+c777558dcb71267eccd449d853236f065dcbc2b038f6b50bbb632e49cc60e0eb  plugins/pstack/skills/poteto-mode/scripts/worktree-audit.mjs
 5301b4c37507441bc476e74615cdd8c3f8452c272ed2db836739a6c07704ee8b  plugins/pstack/skills/poteto-mode/scripts/worktree-audit.ps1
 af992fc0e6272008e39a007831f4f62657aa7bde75136767e0f39d378fbdf67d  plugins/pstack/skills/poteto-mode/scripts/worktree-audit.sh
 53e103b3b2bbb8dc4a9d73fc7a465b6384d86ef01983e0c04412acedafce4164  plugins/pstack/skills/poteto-mode/worker.md
@@ -202,11 +202,11 @@ d73c4d35267a547743ca72bc2eca5d680132efcd56c75c86af09595425d8b76b  plugins/pstack
 7f3e302ec75e351335f9377e15bedaea8e6857d0b678a9ae26d1cbd07099b9bf  plugins/pstack/skills/setup-pstack/models.sh
 b19870022661251bb8ef3b5737d65bd3d7d7f384fad6137172e52603925620af  plugins/pstack/skills/sharpen/SKILL.md
 a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94  plugins/pstack/skills/sharpen/agents/openai.yaml
-40227d74a3e1455ce37e3985271b8bb394efd42906a9b51402ec64019164515b  plugins/pstack/skills/show-me-your-work/SKILL.md
+018063b7819ef9b4681699b5c1387835a3c80a836f10ae74070af8d8c8a882a9  plugins/pstack/skills/show-me-your-work/SKILL.md
 a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94  plugins/pstack/skills/show-me-your-work/agents/openai.yaml
 6779378006a2f5225e8c06deb84f1d913fb532041ebbb6e50d94600bfe3f4b76  plugins/pstack/skills/show-me-your-work/references/decision-log-template.tsv
 ccc77601f1decc34cc40ca0bd67027a9545c304f248f571dc8a7ada852f43ef7  plugins/pstack/skills/show-me-your-work/scripts/log.cmd
-c1d6647a9b8f8c66f00dae358d1926942c97203d88837e6280ff9b2c358dec4d  plugins/pstack/skills/show-me-your-work/scripts/log.mjs
+4e78f537a90b2b58c500facfa355791d9f5906abbf154a2503f13f12af2dc945  plugins/pstack/skills/show-me-your-work/scripts/log.mjs
 748e5bb3b67f35a46b9f38f42ca04996f05fff5d1fc70075aacab812bac49b3b  plugins/pstack/skills/show-me-your-work/scripts/log.ps1
 947a9a08d6be970b590acd43d31fa2fea682b3e4551c65ef72a03066c6fb1163  plugins/pstack/skills/show-me-your-work/scripts/log.sh
 19472a807846af08be84c7a4d3b5aa0bd0951635dd295b08f70e1c0f3f594c55  plugins/pstack/skills/statechart/SKILL.md

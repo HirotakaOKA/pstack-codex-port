@@ -60,6 +60,30 @@ class Local(unittest.TestCase):
             entry(LOG,fake,*fields,status=1)
             self.assertFalse(Path(str(out)+'.lock').exists())
 
+    def test_T12_interruption_and_malformed_arguments(self):
+        r=subprocess.run(command(LOG,'--stdin','A','B','C','D','E'),cwd=self.root,capture_output=True,timeout=10)
+        self.assertEqual(r.returncode,1)
+        self.assertFalse((self.root/'--stdin').exists())
+        out=self.root/'既存 決定.tsv'
+        header=b'ts\tphase\tdecision\twhy\tevidence\tresult\r\n'
+        for tail in [b'incomplete\r\n',b'one\ttwo',b'\n',b'a\tb\tc\td\te\tf\tg\n']:
+            out.write_bytes(header+tail)
+            entry(LOG,out,'a','b','c','d','e',status=1)
+            self.assertEqual(out.read_bytes(),header+tail)
+        out.write_bytes(header)
+        data=json.dumps(['\u001bmode','\u009b=1','a\nb','z'*9000,'final'])
+        for _ in range(2):
+            entry(LOG,'--stdin',out,data=data)
+        body=out.read_bytes()
+        self.assertNotIn(b'\x1b',body)
+        self.assertIn(b"' =1",body)
+        self.assertEqual(len(body.splitlines()),3)
+        if os.name=='posix':
+            other=self.root/'other-file'
+            os.link(out,other)
+            entry(LOG,out,'a','b','c','d','e',status=1)
+            self.assertEqual(out.read_bytes(),body)
+
     def test_T12_parallel(self):
         path = self.root/'log.tsv'
         def write(n):
@@ -125,6 +149,15 @@ class Local(unittest.TestCase):
             ev.write_text(json.dumps([dict(facts,**change)]))
             return by_path(query('--evidence',ev),wt)
         self.assertEqual(with_facts()['bucket'],'review')
+        git('worktree','lock',wt)
+        self.assertIn('locked-or-missing',with_facts()['reasons'])
+        git('worktree','unlock',wt)
+        for bad in ['0','2020','2020-02-31T00:00:00Z','2020-01-01','not known']:
+            self.assertEqual(with_facts(lastChat=bad)['bucket'],'hold',bad)
+        self.assertEqual(with_facts(lastChat='2020-12-01T00:00:00Z')['bucket'],'review')
+        for extra in [facts,dict(facts,head='other'),dict(facts,base='other')]:
+            ev.write_text(json.dumps([facts,extra]))
+            self.assertIn('missing-or-ambiguous-evidence',by_path(query('--evidence',ev),wt)['reasons'])
         for flags in [dict(pinned=True),dict(owned=False),dict(active=True),dict(fresh=False),
                       dict(pr='open'),dict(head='stale'),dict(base='other')]:
             self.assertEqual(with_facts(**flags)['bucket'],'hold')

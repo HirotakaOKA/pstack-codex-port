@@ -59,7 +59,7 @@ function classify(item, index, base, facts) {
   const why = entry.reasons
   if (index===0) why.push('main-worktree')
   if (item.detached || !branch) why.push('detached-or-bare')
-  if (item.locked || item.prunable) why.push('locked-or-missing')
+  if (Object.hasOwn(item,'locked') || Object.hasOwn(item,'prunable')) why.push('locked-or-missing')
   try {
     if (!root || !item.HEAD || !fs.lstatSync(root).isDirectory() || resolve(root,'HEAD')!==item.HEAD)
       throw new Error()
@@ -84,8 +84,8 @@ function classify(item, index, base, facts) {
     const remote = branch && resolve(root,'refs/remotes/origin/'+branch)
     entry.remote = !remote?'missing':remote===item.HEAD?'same-local-ref':'different-local-ref'
     if (remote!==item.HEAD) why.push('remote-unconfirmed')
-    const matching = facts.filter(x=>x.path===root && x.head===item.HEAD && x.base===base)
-    if (matching.length!==1) why.push('missing-or-ambiguous-evidence')
+    const matching = facts.filter(x=>x.path===root)
+    if (matching.length!==1 || matching[0].head!==item.HEAD || matching[0].base!==base) why.push('missing-or-ambiguous-evidence')
     else {
       const e=matching[0]
       entry.pr = ['merged','open','draft','closed','none'].includes(e.pr)?e.pr:'?'
@@ -93,10 +93,16 @@ function classify(item, index, base, facts) {
       if (e.pinned!==false || e.active!==false || e.owned!==true) why.push('in-use-or-owner-unknown')
       if (e.fresh!==true) why.push('stale-or-unknown')
       if (entry.pr !== 'merged') why.push('pr-not-confirmed-merged')
-      if (entry.chat!=='none' && (!Number.isFinite(Date.parse(entry.chat)) ||
-          Date.now()-Date.parse(entry.chat)<7*86400000)) why.push('recent-or-unknown-chat')
+      if (entry.chat!=='none') {
+        const t=Date.parse(entry.chat)
+        if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(entry.chat) ||
+            !Number.isFinite(t) || new Date(t).toISOString().slice(0,19)!==entry.chat.slice(0,19) ||
+            Date.now()-t<7*86400000) why.push('recent-or-unknown-chat')
+      }
     }
     if (resolve(root,'HEAD')!==item.HEAD) why.push('head-changed')
+    if (branch && git(root,['symbolic-ref','-q','--short','HEAD'],[0,1])?.trim()!==branch)
+      why.push('branch-changed')
     entry.bucket=why.length?'hold':'review'
   } catch { why.push('inspection-incomplete') }
   return entry
@@ -115,8 +121,10 @@ function run() {
     if (base) break
   }
   if (!base) throw new Error('base unavailable. Supply -b REF')
-  const facts=values.evidence?JSON.parse(fs.readFileSync(values.evidence,'utf8')):[]
-  if (!Array.isArray(facts) || facts.some(f=>!f || typeof f!=='object')) throw new TypeError('invalid evidence')
+  if (values.evidence!==undefined && (!values.evidence || !fs.lstatSync(values.evidence).isFile()))
+    throw new TypeError('expected an evidence file')
+  const facts=values.evidence?JSON.parse(fs.readFileSync(values.evidence,'utf8').replace(/^\uFEFF/,'')):[]
+  if (!Array.isArray(facts) || facts.some(f=>!f || Array.isArray(f) || typeof f!=='object')) throw new TypeError('invalid evidence')
   const items=inventory(root)
   if (!items.length) throw new Error('no worktrees')
   const rows=items.map((item,i)=>classify(item,i,base,facts)).sort((a,b)=>(b.size??-1)-(a.size??-1))
