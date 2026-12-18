@@ -57,3 +57,33 @@ M6 `00fa6481c62a420ebb56f30d088ab73e634468ec` の後に利用ガイド 10 章と
 ## M8　完成候補を崩す検証
 
 [M7 への反例と修正](review.md) を重大度順に記録。PR の誤成功と期限、Benny の承認境界、モデルと予算、記録と作業コピー保護を修正し、該当モジュールを再試験した。追加の指定に従い [明示と暗黙の違い](invocation.md) を T03 で確認した。実際のプラグイン経路、3設定、反転した対照、ファイルのアクセスと添付の違いを記録。全体の再試験と配布照合は個々の反例対処後に行う。
+
+## 検証箇所と変更の履歴
+
+[38項目・23試験の結果と再検査方法](verification.md) ・ [入力の比較と再開](invocation.md) ・ [反例と修正](review.md)
+
+|単位|変更|作業枝のコミット|
+|---|---|---|
+|M0|事前計画|[bdd71ee4a87405ba2b3c17d6d7e92943ab0f8db5](https://github.com/HirotakaOKA/pstack-codex-port/commit/bdd71ee4a87405ba2b3c17d6d7e92943ab0f8db5)|
+|M1|プラグインと選択制御|[8989a7540cab8f4c866f6fc835f063bda78fe524](https://github.com/HirotakaOKA/pstack-codex-port/commit/8989a7540cab8f4c866f6fc835f063bda78fe524)|
+|M2|モード・委任・予算|[a28f2d0b46e33d67dccc15ae277ae82d928f5bdd](https://github.com/HirotakaOKA/pstack-codex-port/commit/a28f2d0b46e33d67dccc15ae277ae82d928f5bdd)|
+|M3|作業と原則、Benny|[6ee112b297927fdf5623945a5e78701266bb5771](https://github.com/HirotakaOKA/pstack-codex-port/commit/6ee112b297927fdf5623945a5e78701266bb5771)|
+|M4|判断ログ・履歴・作業コピー|[1397489ce25695e429c59ded74696fb2720401e4](https://github.com/HirotakaOKA/pstack-codex-port/commit/1397489ce25695e429c59ded74696fb2720401e4)|
+|M5|PR の観測|[0fc085153afb1d1939a389aae0de15fe9edf2c3f](https://github.com/HirotakaOKA/pstack-codex-port/commit/0fc085153afb1d1939a389aae0de15fe9edf2c3f)|
+|M6|形式検証|[00fa6481c62a420ebb56f30d088ab73e634468ec](https://github.com/HirotakaOKA/pstack-codex-port/commit/00fa6481c62a420ebb56f30d088ab73e634468ec)|
+|M7|利用ガイドと統合候補|[e71d8033751ef0acdc3beace5fb9b118a0cc1c3e](https://github.com/HirotakaOKA/pstack-codex-port/commit/e71d8033751ef0acdc3beace5fb9b118a0cc1c3e)|
+|M8.1|PR の根拠と期限|[f9e7825808b6dfe3eb642a386bcc7f0c79deb816](https://github.com/HirotakaOKA/pstack-codex-port/commit/f9e7825808b6dfe3eb642a386bcc7f0c79deb816)|
+|M8.2|Benny の承認と重複|[dcbfcfbdf54006f2e6505c05836893354b48a79f](https://github.com/HirotakaOKA/pstack-codex-port/commit/dcbfcfbdf54006f2e6505c05836893354b48a79f)|
+|M8.3|席別の予算と審査|[c1e16448883a7ca9af9c4d34a1d1b57a1a3aed81](https://github.com/HirotakaOKA/pstack-codex-port/commit/c1e16448883a7ca9af9c4d34a1d1b57a1a3aed81)|
+|M8.4|追記と保留条件|[7508d6e415acc505c534aa441a9c3abb4943f1cf](https://github.com/HirotakaOKA/pstack-codex-port/commit/7508d6e415acc505c534aa441a9c3abb4943f1cf)|
+|M8.5|候補表示と読み取り証跡|[5c73ede63ce2df5225ec9bdc903f058407f463d7](https://github.com/HirotakaOKA/pstack-codex-port/commit/5c73ede63ce2df5225ec9bdc903f058407f463d7)|
+|M8.6|表示用コードと出力保護|[342b29cb43b45f5e3a4e0d58847d26a68e02645f](https://github.com/HirotakaOKA/pstack-codex-port/commit/342b29cb43b45f5e3a4e0d58847d26a68e02645f)|
+|M8.7|導入失敗と独立した照合先|[77fb8658277180567b9d336e7eafcecb75bc0538](https://github.com/HirotakaOKA/pstack-codex-port/commit/77fb8658277180567b9d336e7eafcecb75bc0538)|
+|M8.8|原則、参照と編集の範囲|[aa2dfdce0826346ca790a39d84725aeb5d273cd1](https://github.com/HirotakaOKA/pstack-codex-port/commit/aa2dfdce0826346ca790a39d84725aeb5d273cd1)|
+|M8.9|引用と否定、手順境界|[380f91ae7c146a51861d783e86291635af22e22c](https://github.com/HirotakaOKA/pstack-codex-port/commit/380f91ae7c146a51861d783e86291635af22e22c)|
+|M8.10|再開時に残る旧版|[aa93a348be025dd415d23f342f127016a5807f02](https://github.com/HirotakaOKA/pstack-codex-port/commit/aa93a348be025dd415d23f342f127016a5807f02)|
+|M8.11|ツール探索と保留|[59db81fc072818dbf2085188c23259515bab948f](https://github.com/HirotakaOKA/pstack-codex-port/commit/59db81fc072818dbf2085188c23259515bab948f)|
+
+## 統合後の再検査対象
+
+M8.11 の配布 tree `ecfad48d64d0edac9a55a9591c996200c1680b34`。`files.txt` は292件、`SHA256SUMS` はそれ自身を除いた291件。原本のコミット表示、版、ハッシュを取り違えた負例も追加した。62スクリプトの検査では53件の TypeScript を Node の組込み機能で型消去した上で構文を確認し、112件のローカル参照先と8組の呼出し先を照合。型検査や Windows 実行を意味しない。作業側に限り `stripTypeScriptTypes` の実験的 API の警告が出る。

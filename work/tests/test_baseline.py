@@ -43,3 +43,14 @@ class Baseline(unittest.TestCase):
             f.unlink()
             with self.assertRaisesRegex(ValueError, 'targets'):
                 check.manifest(p)
+
+    def test_T01_source_identity(self):
+        with TemporaryDirectory() as tmp:
+            doc=Path(tmp)/'record.md'
+            reference=(check.ROOT/'provenance/README.md').read_text()
+            for before,after in [(check.SOURCE_COMMIT,'0'*40),(check.SNAPSHOT,'a'*40),
+                                 ('0.15.51','0.15.52'),('cursor/plugins','elsewhere/pstack')]:
+                with self.subTest(source=before):
+                    doc.write_text(reference.replace(before,after))
+                    with self.assertRaisesRegex(ValueError,'identity'):
+                        check.provenance(doc)

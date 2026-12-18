@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 UP = ROOT / 'upstream/pstack'
 DIST = ROOT / 'distribution'
 PLUGIN = DIST / 'plugins/pstack'
+SOURCE_COMMIT = '8519d086ddfcc39141ee186d63fb30f27e30f4fb'
 SNAPSHOT = 'defc4895e1ba72b7192d051a9560ee9d0c6ad363'
 SUMS = '93218c518349aa5f322f317e00d1d2e9aba1579e2996e1c4fbb5f158d3f0b2d0'
 
@@ -40,7 +41,18 @@ def tree(root):
     return digest('tree', b''.join(row for _, row in sorted(items)))
 
 
+def provenance(record=ROOT/'provenance/README.md'):
+    text = record.read_text(encoding='utf-8')
+    for item in [f'https://github.com/cursor/plugins/tree/{SOURCE_COMMIT}/pstack',
+                 f'https://github.com/cursor/plugins/commit/{SOURCE_COMMIT})',
+                 '`0.15.51`', 'Lauren Tan', 'MIT', SNAPSHOT, SUMS]:
+        ensure(item in text, 'source identity mismatch')
+    entry = json.loads((UP/'plugin.json').read_bytes())
+    ensure(entry['name']=='pstack' and entry['version']=='0.15.51' and entry['license']=='MIT', 'source metadata')
+
+
 def original(root=UP):
+    provenance()
     sums = (ROOT / 'provenance/SHA256SUMS').read_bytes()
     ensure(hashlib.sha256(sums).hexdigest() == SUMS, 'provenance')
     hashes = {line[73:]: line[:64] for line in sums.decode().splitlines()
