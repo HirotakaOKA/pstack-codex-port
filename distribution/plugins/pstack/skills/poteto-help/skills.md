@@ -37,7 +37,7 @@
 | Stop agents from repeating the same mistakes in this repo | [`$pstack:correct`](../correct/SKILL.md) |
 | Audit agent-facing prose, replace enforceable rules with code and checks, and prune the rest by blinded ablation | [`$pstack:no-prose`](../no-prose/SKILL.md) |
 | Prepare a button UI for an authorized Grok Bot webhook | [`$pstack:make-bot-ui`](../make-bot-ui/SKILL.md) |
-| Find their way around pstack | `$pstack:poteto-help` |
+| Find their way around pstack | [`$pstack:poteto-help`](../poteto-help/SKILL.md) |
 
 If a skill directory next to this one is missing from the table, read its frontmatter and route by its description. The `principle-*` directories are covered by the [Principles index](../poteto-mode/principles.md).
 

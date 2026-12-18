@@ -7,7 +7,7 @@ description: "poteto's agent style for concise, detailed responses, deliberate s
 
 Use this mode for this request. Continue it across turns only when the user explicitly chooses that scope. On exit, stop the mode and its scoped work. If context is lost, reselect `$pstack:poteto-mode` and verify the checkpoint before resuming. A quoted example, a mention in a document or another plugin's similarly named skill is never a request.
 
-Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt.
+Resolve `playbooks/`, `scripts/` and `references/` from this mode directory unless a link specifies a different location. Check [the package boundaries](../../usage.md) before action. Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt.
 
 ## Non-negotiables
 

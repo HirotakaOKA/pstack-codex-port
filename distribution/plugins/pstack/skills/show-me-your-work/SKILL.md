@@ -36,7 +36,7 @@ ts	phase	decision	why	evidence	result
 
 Write each entry the way you'd tell a teammate what you did. Plain words, concrete actions, no AI speak or abstract jargon (the **unslop** skill applies to log text too).
 
-Use `node scripts/log.mjs <logfile> <phase> <decision> <why> <evidence> <result>` from this skill directory. The equivalent OS entries are `log.sh`, `log.ps1` and `log.cmd` in scripts. Pass untrusted text as JSON on stdin with `--stdin`, never as shell syntax. The helper appends UTC and five single-line cells under a lock and prefixes spreadsheet formulas. On a conflict inspect the file before retrying. A different header, missing final newline or wrong final column count stops the append. This is not a full audit of older rows.
+Use `node scripts/log.mjs <logfile> <phase> <decision> <why> <evidence> <result>` from this skill directory. The equivalent OS entries are [log.sh](scripts/log.sh), [log.ps1](scripts/log.ps1) and [log.cmd](scripts/log.cmd). Pass untrusted text as JSON on stdin with `--stdin`, never as shell syntax. The helper appends UTC and five single-line cells under a lock and prefixes spreadsheet formulas. On a conflict inspect the file before retrying. A different header, missing final newline or wrong final column count stops the append. This is not a full audit of older rows.
 
 Log decision points and checkpoints, not every action: a fork chosen, a unit completed with its verification result, a pivot or revert with its trigger, a blocker surfaced, a gate fixed. For loop runs, one row per iteration. Skip the trivial and self-evident.
 
@@ -51,7 +51,7 @@ Commit it only when the work is ambitious enough that a reviewer needs the trail
 ## Rules
 
 - Append-only. A wrong call gets a new row that supersedes it. Never edit or delete history.
-- Prefer evidence produced by committed scripts over hand-made one-offs (the **encode-lessons-in-structure** principle skill).
+- Prefer evidence produced by committed scripts over hand-made one-offs (the **[principle-encode-lessons-in-structure](../principle-encode-lessons-in-structure/SKILL.md)** principle skill).
 
 ## Audit the log against the transcript
 

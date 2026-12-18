@@ -66,3 +66,43 @@ class Skills(unittest.TestCase):
             ('reflect/SKILL.md',['wait for approval'])]:
             for t in tokens:
                 self.assertIn(t.lower(),read(PLUGIN / 'skills' / file).lower(),file)
+
+    def test_T02_T05_all_skill_and_principle_paths(self):
+        root=PLUGIN/'skills'
+        mode=root/'poteto-mode'
+        expected={p.parent.name for p in root.glob('*/SKILL.md')}
+        principles={n for n in expected if n.startswith('principle-')}
+        index=read(mode/'principles.md')
+        links=re.findall(r'\[(principle-[a-z-]+)\]\(\.\./([a-z-]+)/SKILL\.md\)',index)
+        self.assertCountEqual(links,[(n,n) for n in principles])
+        guide=read(root/'poteto-help/skills.md')
+        entries=re.findall(r'\[\`\$pstack:([a-z0-9-]+)\`\]\(\.\./([a-z0-9-]+)/SKILL\.md\)',guide)
+        self.assertCountEqual(entries,[(n,n) for n in expected-principles])
+        for p in root.rglob('*.md'):
+            if p.parent.name in principles: continue
+            body=read(p)
+            for short in re.findall(r'\*\*([a-z0-9-]+)\*\*',body):
+                self.assertFalse(short in principles or 'principle-'+short in principles,(p,short))
+            for label,link in re.findall(r'\[(principle-[a-z-]+)\]\(([^)]+)\)',body):
+                self.assertIn(label,principles)
+                self.assertEqual((p.parent/link).resolve(),(root/label/'SKILL.md').resolve())
+            if p.parent.name=='playbooks':
+                self.assertNotIn('`playbooks/',body)
+        self.assertIn('--stack-prs N,N --timeout SECONDS',read(mode/'playbooks/shipping.md'))
+
+    def test_T07_T09_T14_T21_T22_holds_and_protected_text(self):
+        root=PLUGIN/'skills'
+        def contract(rel,*messages):
+            text=read(root/rel).lower()
+            for message in messages:
+                self.assertIn(message.lower(),text,(rel,message))
+        contract('no-comments/SKILL.md','Without approval, keep','without edits and stop','protected directives')
+        contract('no-prose/SKILL.md','without writing','until an approved replacement','pre-registered prune rule',
+                 'concise unencodable operational or policy guardrails','zero prose survives','leakage')
+        contract('poteto-mode/playbooks/eval.md','swap A/B order','count order flips as ties','preregister','unverified')
+        contract('poteto-mode/playbooks/pause-safely.md','Start nothing new','Stop all watchers','pending operations')
+        contract('poteto-mode/playbooks/session-pickup.md','Do not resend','actual outcomes','current SHA')
+        contract('automate-me/SKILL.md','redacted inputs','explicit permission','otherwise offer numbered choices')
+        self.assertNotIn('allow_multiple:',read(root/'automate-me/SKILL.md'))
+        for n in ['unslop','technical-writing']:
+            contract(n+'/SKILL.md','verbatim','code','legal','Japanese','uncertainty')

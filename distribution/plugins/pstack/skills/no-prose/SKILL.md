@@ -9,7 +9,7 @@ Follow [Codex boundaries](../../usage.md) for approved inputs, permissions, tool
 
 Audit unstructured agent-facing text in scope, replace enforceable rules with executable code, types, lints, or tests, and keep only prose that proves its value under blinded ablation.
 
-Scope defaults to the repository root, or to the directories and files the caller names.
+Scope defaults to the repository root, or to the directories and files the caller names. For an audit only, propose all enforcement and pruning as a diff without writing. Never rewrite the installed package, a host policy or a higher-priority instruction. Keep protections until an approved replacement is verified.
 
 ## 1. Inventory and classify
 
@@ -17,7 +17,7 @@ List every unstructured agent-facing file in scope, including `AGENTS.md`, `CLAU
 
 ## 2. Enforce first and delete dead prose
 
-Apply the **principle-encode-lessons-in-structure** skill before ablating any prose.
+Apply the **[principle-encode-lessons-in-structure](../principle-encode-lessons-in-structure/SKILL.md)** skill before ablating any prose.
 
 1. Delete claims that restate code, types, package scripts, or rules an existing linter or compiler check already enforces.
 2. Convert remaining mechanically enforceable claims in scope into types, typed APIs, lints whose error messages name the replacement, or tests. Verify each new check fails on a real violation, then delete the replaced prose completely. Never leave duplicate prose beside the check.

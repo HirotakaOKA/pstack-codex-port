@@ -5,6 +5,8 @@ description: "Cut AI tells from any writing."
 
 # Unslop
 
+Edit only the prose in scope. Keep quotations requested verbatim, code, names, paths, command syntax, legal text, exact quantities, negation and uncertainty intact. Apply the intent of English style rules naturally in the requested language, including Japanese. Check the result against those protected spans.
+
 Edit text to remove AI patterns. Scan for the patterns below, then rewrite. Preserve meaning and match the intended tone.
 
 Rule numbers are stable ids that other skills cite. A removed rule leaves a gap.

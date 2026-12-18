@@ -6,6 +6,6 @@
 2. Reconstruct branch, worktree, current SHA, pending effects, decisions and open items. Read back actual outcomes. Do not resend an operation of unknown status.
 3. Compare done with pending. Keep valid evidence, revalidate changed inputs only. If the handoff is insufficient, state the gap and ask only for missing scope or decisions.
 4. Route the remaining work to the matching playbook and pick the verdict: continue the execution, ship a finished recommendation, ratify or override a prior conclusion, or postmortem a failed run. The pickup playbook ends here. The routed playbook owns the rest.
-5. Verify the inherited claims against the original goal on the real artifact (the **principle-prove-it-works** skill). A passing prior self-report is not the proof.
+5. Verify the inherited claims against the original goal on the real artifact (the **[principle-prove-it-works](../../principle-prove-it-works/SKILL.md)** skill). A passing prior self-report is not the proof.
 
 **Reply:** where the prior agent stopped, what you inherited vs redid (ideally nothing redone), the resume point, and the outcome.

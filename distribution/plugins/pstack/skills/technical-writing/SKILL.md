@@ -5,6 +5,8 @@ description: "Layered technical-writing standard: Diátaxis structure, Google de
 
 # Technical writing
 
+Edit only the prose in scope. Keep quotations requested verbatim, code, names, paths, command syntax, legal text, exact quantities, negation and uncertainty intact. Apply the intent of English style rules naturally in the requested language, including Japanese. Check the result against those protected spans.
+
 Write so a tired engineer understands on the first read.
 
 - Cut every word that does no work.
