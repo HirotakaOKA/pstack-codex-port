@@ -116,3 +116,30 @@ class Package(unittest.TestCase):
             self.assertIn('node.exe',ps1)
             self.assertNotIn('ExecutionPolicy',ps1)
             self.assertNotIn('Invoke-Expression',ps1)
+
+    def test_T20_distinguish_cache_and_separate_source(self):
+        src=self.out/'plugins/pstack'
+        self.entry('verify','--cache',src,status=2)
+        self.entry('verify','--cache',src.absolute()/'skills/..',status=2)
+        if os.name=='posix':
+            alias=self.root/'source alias'
+            alias.symlink_to(src,target_is_directory=True)
+            self.entry('verify','--cache',alias,status=2)
+            alias.unlink()
+            src_file=src/'plugin.json'
+            kept=self.root/'shared'
+            os.link(src_file,kept)
+            self.entry('verify',status=2)
+            kept.unlink()
+            self.entry('verify')
+            wrong=src/'skills/teach/SKILL.md'
+            wrong.chmod(0o755)
+            self.entry('verify',status=2)
+            wrong.chmod(0o644)
+            self.entry('verify')
+        copy=self.root/'キャッシュ copy'
+        shutil.copytree(src,copy)
+        self.assertIn(b'cache files match',self.entry('verify','--cache',copy))
+        (copy/'plugin.json').write_bytes(b'{}')
+        self.entry('verify','--cache',copy,status=2)
+        self.entry('verify')

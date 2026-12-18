@@ -38,14 +38,14 @@ codex plugin --help
 
 1. `codex plugin marketplace list --json` と `codex plugin list --marketplace pstack-local --json` を確認します。同名の配布元の `sourceType` が `local` でない場合や `source` がこの絶対パスと違う場合は停止します。別の pstack、無効にしている既存版、以前のキャッシュがあれば、所有者と目的を確かめるまで変更しません。
 2. 未登録なら、この README のあるフォルダーで `codex plugin marketplace add . --json` を実行します。`marketplaceName` が `pstack-local`、`installedRoot` がこの場所であることを確認します。
-3. 導入する場合だけ `codex plugin add pstack@pstack-local --json` を実行します。結果の `installedPath` を控え、`node pstack.mjs verify --cache "実際のinstalledPath"` でファイルを照合します。配布元だけの確認ではインストールの成否は分かりません。
+3. 導入する場合だけ `codex plugin add pstack@pstack-local --json` を実行します。結果の `installedPath` を控え、`node pstack.mjs verify --cache "実際のinstalledPath"` でファイルを照合します。`plugins/pstack` は配布元なので指定できません。一致が示すのは指定した別フォルダーの内容だけです。実際の導入先と有効状態を次の手順で確認します。
 4. `codex plugin list --marketplace pstack-local --json` で `pstack@pstack-local`、版、`enabled` と `source.path` を照合します。新しい会話で `$` または `/skills` から目的の pstack を選びます。候補が重なる場合はパスを見て選び、識別不能なら止めます。表示されないときは [導入の確認](docs/guide/01-setup.md) を参照してください。
 
 ## 更新と解除
 
 - **更新**　変更のない同じ配布フォルダーで、信頼できる次の版に更新します。Git なら `git status --short` と `git pull --ff-only origin codex` を使えます。競合や手元の変更があれば止めます。新しい SHA、`verify`、配布元を再確認し、同じ `codex plugin add pstack@pstack-local --json` で導入して、キャッシュと版を再照合します。ローカル配布元に Git 用の marketplace upgrade は不要です。
 - **解除**　対象と配布元を再確認し、実行中の作業を止めてから `codex plugin remove pstack@pstack-local --json` を実行します。一覧で解除を確認後、この専用配布元も不要なら `codex plugin marketplace remove pstack-local --json` を実行し、一覧を再確認します。任意で作った配役ファイル、記録やプロジェクト設定は自動で消しません。変更前の内容と比べ、本人が追加したものだけを個別に戻します。
-- **途中で失敗したら**　配布元とプラグインの一覧を再読します。登録だけ済んでいれば導入から再開できます。導入の成否が不明なまま削除や再登録を重ねないでください。キャッシュが異なる場合は使用を停止し、既存作業を保全します。
+- **途中で失敗したら**　配布元とプラグインの一覧を再読します。登録だけ済んでいれば、原因が解消したことと登録先を確認してから導入に戻れます。書込み拒否があれば停止し、権限やサンドボックスを緩めないでください。導入の成否が不明なまま削除や再登録を重ねないでください。キャッシュが異なる場合は使用を停止し、既存作業を保全します。
 
 ## 操作の違い
 

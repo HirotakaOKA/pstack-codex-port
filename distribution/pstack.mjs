@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { lstatSync, readFileSync, readdirSync } from 'node:fs'
+import { lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -14,7 +14,8 @@ function expect(ok, reason) {
 
 function inventory() {
   const file = join(root, 'SHA256SUMS')
-  expect(lstatSync(file).isFile(), 'Expected a regular checksum file.')
+  const info = lstatSync(file)
+  expect(info.isFile() && info.nlink === 1, 'Expected a regular unshared checksum file.')
   const map = new Map()
   const rows = readFileSync(file, 'utf8').split('\n')
   expect(rows.pop() === '', 'Incomplete checksums.')
@@ -45,11 +46,14 @@ function compare(folder, expected, source) {
         visit(part + '/')
         continue
       }
-      expect(st.isFile() && unseen.delete(part), 'Unexpected file or link.')
+      expect(st.isFile() && st.nlink === 1 && unseen.delete(part), 'Unexpected file or link.')
       const hash = createHash('sha256').update(readFileSync(target)).digest('hex')
       expect(expected.get(part) === hash, 'Checksum mismatch for ' + part)
-      if (process.platform !== 'win32' && /(?:\.sh|\/statechart|\/watch-pr)$/.test(part))
-        expect(st.mode & 0o111, 'Missing execute permission on ' + part)
+      if (process.platform !== 'win32') {
+        const executable = /(?:\.sh|\/statechart|\/watch-pr)$/.test(part)
+        expect(Boolean(st.mode & 0o100) === executable && (executable || !(st.mode & 0o111)),
+          'Unexpected execute permission on ' + part)
+      }
     }
   }
   visit('')
@@ -60,6 +64,9 @@ function inspect() {
   const map = inventory()
   compare(root, map, true)
   const plugin = JSON.parse(readFileSync(join(root, prefix, 'plugin.json'), 'utf8'))
+  const compat = JSON.parse(readFileSync(join(root, prefix, '.codex-plugin/plugin.json'), 'utf8'))
+  expect(compat.name === plugin.name && compat.version === plugin.version && compat.skills === './skills/',
+    'Conflicting plugin metadata.')
   const names = [...map.keys()].filter(f => f.startsWith(prefix + 'skills/') && f.endsWith('/SKILL.md'))
     .map(f => f.slice((prefix + 'skills/').length, -'/SKILL.md'.length)).sort()
   expect(plugin.name === 'pstack' && plugin.version === '0.15.51-codex.1' &&
@@ -69,7 +76,14 @@ function inspect() {
     expect(!args.length || (args.length === 2 && args[0] === '--cache' && args[1].trim()), usage)
     if (args.length) {
       const files = new Map([...map].filter(([f]) => f.startsWith(prefix)).map(([f,h]) => [f.slice(prefix.length),h]))
-      compare(resolve(args[1]), files, false)
+      const target = resolve(args[1])
+      const source = join(root, prefix)
+      const installed = lstatSync(target, { bigint: true })
+      const original = lstatSync(source, { bigint: true })
+      expect(installed.isDirectory() && realpathSync(target) !== realpathSync(source) &&
+        (installed.dev !== original.dev || installed.ino !== original.ino),
+        'Use the separate installedPath returned by Codex, not the source directory.')
+      compare(target, files, false)
     }
     console.log('pstack ' + plugin.version + ' | ' + names.length + ' skills | ' + map.size +
       ' source checksums OK' + (args.length ? ' | cache files match' : ''))

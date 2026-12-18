@@ -273,7 +273,81 @@ class Local:
         assert not (self.home/'auth.json').exists()
 
 
+def checkout_check(td):
+    # Simulate the documented shallow clone with a local-only Git transport, no hooks or user config.
+    # Index the exact package bytes, including original CRLF wrappers and executable modes.
+    from check import tree
+    cli=Local(td)
+    root=Path(td)
+    origin=root/'local source'
+    template=root/'empty template'
+    template.mkdir()
+    cli.market.rename(origin)
+    env=dict(cli.env,GIT_TEMPLATE_DIR=str(template),GIT_ALLOW_PROTOCOL='file',
+             GIT_AUTHOR_NAME='Local fixture',GIT_AUTHOR_EMAIL='fixture@example.invalid',
+             GIT_COMMITTER_NAME='Local fixture',GIT_COMMITTER_EMAIL='fixture@example.invalid')
+    def git(where,*args):
+        return run(env,where,'git','-c','core.hooksPath='+os.devnull,'-c','core.autocrlf=true',*args).strip()
+    git(origin,'init','--initial-branch=codex','.')
+    git(origin,'add','--all','--force')
+    actual=git(origin,'write-tree')
+    assert actual==tree(Path('distribution')).hex()
+    commit=git(origin,'commit-tree',actual,'-m','Local packaging fixture')
+    git(origin,'update-ref','refs/heads/codex',commit)
+    git(root,'clone','--depth','1','--single-branch','--branch','codex',origin.as_uri(),str(cli.market))
+    assert git(cli.market,'rev-parse','HEAD')==commit
+    assert git(cli.market,'rev-parse','HEAD^{tree}')==actual
+    assert git(cli.market,'rev-parse','--is-shallow-repository')=='true'
+    assert not git(cli.market,'status','--porcelain')
+    cli.install()
+    cli.skills()
+    cli.remove()
+    assert not git(cli.market,'status','--porcelain')
+    print('T01/T10/T20/T23 clean shallow checkout + actual native install/remove | tree',actual,flush=True)
+
+def failure_check(td):
+    """A real failure before installation. Reconcile inventory before any retry."""
+    cli=Local(td)
+    assert not cli.markets() and not cli.show()
+    assert cli.cmd('marketplace','add','.')['marketplaceName']==SCOPE
+    assert not cli.show()
+    before=cli.cfg.read_bytes()
+    keep=cli.home/'plugins'
+    keep.mkdir(exist_ok=True)
+    sentinel=keep/'personal file'
+    sentinel.write_bytes(b'untouched\n')
+    mode=keep.stat().st_mode
+    try:
+        keep.chmod(0o500)
+        if os.access(keep,os.W_OK): raise AssertionError('use an unprivileged fixture account')
+        p=subprocess.run(['codex','plugin','add',SELECTOR,'--json'],cwd=cli.market,env=cli.env,
+                         capture_output=True,text=True,timeout=30)
+        assert p.returncode!=0 and 'Permission denied' in p.stderr and 'installedPath' not in p.stdout
+    finally:
+        keep.chmod(mode)
+    assert sentinel.read_bytes()==b'untouched\n'
+    assert before==cli.cfg.read_bytes() and not cli.show()
+    cli.skills(None)
+    assert Path(cli.markets()[0]['marketplaceSource']['source']).samefile(cli.market)
+    cli.verify('--cache',str(cli.src),success=False)
+    # Explicit operator retry after verifying the still-registered source.
+    added=cli.cmd('add',SELECTOR)
+    assert added['pluginId']==SELECTOR and added['version']==VERSION
+    cli.cache=Path(added['installedPath'])
+    assert 'cache files match' in cli.verify('--cache',str(cli.cache))
+    cli.assert_enabled(VERSION)
+    cli.skills()
+    cli.remove()
+    assert sentinel.read_bytes()==b'untouched\n'
+    print('T20/T23 permission refusal, source reconciliation, retry and prior file preservation OK',flush=True)
+
 def offline_check(td):
+    checks=Path(td)/'checks'
+    checks.mkdir()
+    failure_check(checks)
+    cloned=Path(td)/'clone'
+    cloned.mkdir()
+    checkout_check(cloned)
     cli=Local(td)
     cli.install()
     cli.skills()
