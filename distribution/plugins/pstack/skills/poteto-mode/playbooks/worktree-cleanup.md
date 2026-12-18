@@ -8,3 +8,6 @@
 6. Simulators, caches and application data are separate assets. Identify the platform, ownership, recoverability and explicit scope first. Do not extrapolate a worktree grant to them.
 
 **Reply:** space before and after if measured, what was removed, and a reason for each retained path.
+
+
+See [audit input and output](../scripts/worktree-audit.md) for optional local evidence and exit status.

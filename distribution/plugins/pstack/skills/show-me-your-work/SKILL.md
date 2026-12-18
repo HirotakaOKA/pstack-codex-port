@@ -81,3 +81,8 @@ Read top to bottom, follow the evidence pointers, spot-check. GitHub renders a c
 ## Composing this skill
 
 Other skills route their audit trail here instead of inventing one. Reference it by name and let it own the format. Don't restate the columns.
+
+
+## Portable logging
+
+From this skill folder use `node scripts/log.mjs --stdin decisions.tsv` with a UTF-8 JSON array of five strings on stdin, in the order phase, decision, why, evidence, result. On Windows prefer file redirection through CMD for UTF-8 stdin or a UTF-8 capable PowerShell host. Do not put untrusted evidence into a command line. Exit 0 confirms append and sync, 1 means invalid data or an I/O failure. On a stale lock, confirm that the previous writer stopped and inspect the final row before recovering. Use a private local directory, never a linked destination or shared network mount. Use separate logs per owner if the filesystem does not provide exclusive file creation.
