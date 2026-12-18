@@ -2,6 +2,25 @@
 
 [計画](plans.md) ・ [要求](prompt.md) ・ [実装規約](implement.md) ・ [フェーズ0](../README.md)
 
+## 最終版と追試先
+
+[利用者向けの配布枝](https://github.com/HirotakaOKA/pstack-codex-port/tree/codex) ・ [試験結果](verification.md) ・ [再レビュー](review.md) ・ [明示・引用・再開の証跡](invocation.md) ・ [機械可読の照合記録](release.json)
+
+|対象|確認した値|
+|---|---|
+|配布枝 `codex`|[246b7554218a275e6c0cf0053188dc85872c5692](https://github.com/HirotakaOKA/pstack-codex-port/commit/246b7554218a275e6c0cf0053188dc85872c5692)|
+|試験した `codex-work`|[0da5e5b55415e5a037ce8d8db6fab72e11742674](https://github.com/HirotakaOKA/pstack-codex-port/commit/0da5e5b55415e5a037ce8d8db6fab72e11742674)|
+|両者に共通の配布 tree|`ecfad48d64d0edac9a55a9591c996200c1680b34`|
+|SHA256SUMS 自体の SHA-256|`624ec423c6c053f84ce0f1a8503eb859e40374b0ccadad94d579ffb44b3c3b2f`|
+|変更していない `main`|[aee4263ca643e629b18924763220794a7e268439](https://github.com/HirotakaOKA/pstack-codex-port/commit/aee4263ca643e629b18924763220794a7e268439)|
+
+2026-12-18 UTC、GitHub の Private と既定枝 main を確認。直接の配布元は `codex` の先端、開発と検証は `codex-work` の `work/`。配布コミットの親は main の固定版で、配布した先端の中に計画、レビュー、元リポジトリ一式は含めていない。元の履歴を取得しない手順は配布ガイドの浅い clone を使う。テストした作業 SHA より後に加えるのは作業記録だけである。
+
+- 全件照合は GitHub API の再帰ツリーで実施。省略のない作業側1,287項目と製品側452項目で path、mode、Git オブジェクト ID を照合した。製品は292ファイル、うち実行属性付き8件。元の `README.md`、`docs`、`provenance`、`upstream` は main と同一。元の 643 ファイルすべての SHA-256 と実行属性を照合した。
+- 配布 SHA を指定して README、marketplace、SHA256SUMS、確認用コマンド、poteto-mode、LICENSE の6ファイルも再取得し、手元のバイト列と比較した。試験は隔離したローカル Git で作った浅い clone と、この配布 tree に一致する作業コピーを使用。本人の資格情報での GitHub clone は行っていない。
+- 全回帰で Python 48件、Node 9件が成功。Linux の8入口で共通処理と20件の結果が一致し、Node 不足時は8件とも127。実 CLI の一時登録・再登録、拒否と復旧、模擬次版への更新、無効化・再有効化、解除が成功した。配布後も再度、一時ホームで CLI の全60件のキャッシュと `pstack.sh show` の結果を照合し、解除した。
+- 同じ試験回でループバックの `codex exec` を372回使用した。入口と役の確認12、単独明示と自然文190、説明3条件と対照44、引用69、手順例48、再開9。推論や利用者との対話を行った回数ではない。実際のサービスや UI を含む完了条件には [未確認事項](verification.md) が残る。
+
 ## M0 基準
 
 2026-12-18 UTC。Private、main `aee4263ca643e629b18924763220794a7e268439`、上流 643 ファイルの `sha256sum --check ../provenance/SHA256SUMS` を upstream 内から確認。既存の配布枝・作業枝・CI 定義なし。Linux x86_64、Git 2.56.1、Python 3.12.16、Node 24.24.0、Codex CLI 0.172.0-alpha.2。pwsh、Windows、Desktop、Bun、Lean は未検出。

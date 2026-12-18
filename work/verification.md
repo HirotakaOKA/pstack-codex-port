@@ -2,6 +2,10 @@
 
 [配布ガイド](../distribution/README.md) ・ [計画](plans.md) ・ [作業記録](documentation.md) ・ [敵対的レビュー](review.md) ・ [入力の実測](invocation.md)
 
+[配布と試験のコミット照合](release.json) ・ [確定版の入口](https://github.com/HirotakaOKA/pstack-codex-port/tree/246b7554218a275e6c0cf0053188dc85872c5692)
+
+フェーズ0の受入単位で T01 が合格、21項目が部分達成。T21 は判断を行う実モデルを使えず、評価規約の構造検査までで実際の比較は未実施。コードと試験で確認できた範囲を下表に示す。
+
 ## 判定の読み方
 
 2026-12-18 UTC。基準は Cursor の [本家固定版](../upstream/pstack/plugin.json) とフェーズ0の [38項目](../docs/05-matrix.md) および [23試験](../docs/08-tests.md)。名前はプラグイン `pstack`、作業36件、原則24件、子2役、独立した Benny 3件を維持。スラッシュ文字を含む Cursor の選択 UI は同一ではない。Codex CLI での入口は `$pstack:poteto-help`、`$pstack:poteto-mode` と `$pstack:setup-pstack`。役を使う場合は本人が別途選ぶ。

@@ -1,0 +1,115 @@
+{
+  "date_utc": "2026-12-18",
+  "repository": "HirotakaOKA/pstack-codex-port",
+  "visibility": "private",
+  "default_branch": "main",
+  "main": "aee4263ca643e629b18924763220794a7e268439",
+  "source": {
+    "repository": "cursor/plugins",
+    "commit": "8519d086ddfcc39141ee186d63fb30f27e30f4fb",
+    "path": "pstack",
+    "version": "0.15.51",
+    "tree": "defc4895e1ba72b7192d051a9560ee9d0c6ad363",
+    "license": "MIT",
+    "files": 643,
+    "bytes": 6598249
+  },
+  "test": {
+    "branch": "codex-work",
+    "commit": "0da5e5b55415e5a037ce8d8db6fab72e11742674",
+    "tree": "092a91dd5ce73851e3b37303f94c99ffe79a4241",
+    "directory": "distribution",
+    "product_tree": "ecfad48d64d0edac9a55a9591c996200c1680b34"
+  },
+  "delivery": {
+    "branch": "codex",
+    "commit": "246b7554218a275e6c0cf0053188dc85872c5692",
+    "parent": "aee4263ca643e629b18924763220794a7e268439",
+    "version": "0.15.51-codex.1",
+    "tree": "ecfad48d64d0edac9a55a9591c996200c1680b34",
+    "files": 292,
+    "executable": 8,
+    "checksums": 291,
+    "sha256_of_SHA256SUMS": "624ec423c6c053f84ce0f1a8503eb859e40374b0ccadad94d579ffb44b3c3b2f"
+  },
+  "comparison": {
+    "git_recursive": true,
+    "mode_path_object_id_matches": {
+      "work_entries": 1287,
+      "product_entries": 452
+    },
+    "product_texts_reread_by_commit": [
+      "README.md",
+      ".agents/plugins/marketplace.json",
+      "SHA256SUMS",
+      "pstack.mjs",
+      "plugins/pstack/skills/poteto-mode/SKILL.md",
+      "plugins/pstack/LICENSE"
+    ]
+  },
+  "host": {
+    "os": "Linux x86_64",
+    "codex": "0.172.0-alpha.2",
+    "node": "24.24.0",
+    "python": "3.12.16",
+    "git": "2.56.1"
+  },
+  "regression": {
+    "python": 48,
+    "node": 9,
+    "skipped": 0,
+    "linux_wrapper_cases": 20,
+    "linux_missing_node_cases": 8,
+    "cli_exec_loopback": {
+      "capture": 12,
+      "matrix": 190,
+      "quotes": 69,
+      "descriptions_and_control": 44,
+      "routes": 48,
+      "resume": 9
+    },
+    "real_model_inference": false
+  },
+  "acceptance": {
+    "pass": [
+      "T01"
+    ],
+    "partial": [
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T08",
+      "T09",
+      "T10",
+      "T11",
+      "T12",
+      "T13",
+      "T14",
+      "T15",
+      "T16",
+      "T17",
+      "T18",
+      "T19",
+      "T20",
+      "T22",
+      "T23"
+    ],
+    "not_run": [
+      "T21"
+    ]
+  },
+  "limitations": [
+    "Cursor side-by-side",
+    "model routing and evaluation",
+    "native Windows and WSL",
+    "Desktop",
+    "Cloud",
+    "external integrations",
+    "live child agents",
+    "TLC and Lean executables",
+    "CLI 0.176.0+ runtime"
+  ]
+}
