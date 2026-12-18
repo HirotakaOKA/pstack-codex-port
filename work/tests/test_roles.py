@@ -104,3 +104,57 @@ class Roles(unittest.TestCase):
         self.assertIn('Below two outputs', read(SK / 'arena/SKILL.md'))
         self.assertIn('respawn that worker once', read(SK / 'swarm/SKILL.md'))
         self.assertIn('Do not apply fixes', read(SK / 'interrogate/SKILL.md'))
+
+    def test_T06_native_efforts_and_rejection(self):
+        m=dict(id='local-demo',family='demo',vendor='example',efforts=['low','medium','high','xhigh'])
+        choices={**ROLES,'bug-fix':['local-demo'],'swarm workers':['local-demo']}
+        want=dict(available=[m],budget='medium',choose=choices)
+        response=run(want)
+        self.assertEqual(response['table']['efforts']['bug-fix'],['high'])
+        self.assertEqual(response['table']['efforts']['swarm workers'],['medium'])
+        self.assertEqual(response,run(dict(available=[m],current=response['table'])))
+        self.assertFalse(run(dict(want,denied=['local-demo']),1)['ready'])
+        fallback=dict(m,id='alternate',efforts=['medium'])
+        switched=run(dict(want,available=[m,fallback],denied=['local-demo']))
+        self.assertEqual(switched['table']['roles']['bug-fix'],['alternate'])
+        self.assertEqual(switched['changes'][0]['reason'],'denied')
+        self.assertIn('effort',run(dict(want,available=[dict(m,effort='high')]),2))
+        self.assertIn('effort',run(dict(want,available=[dict(m,efforts=['max'])]),2))
+        self.assertIn('legacy defaults',run({'legacy':'# defaults: 22\n'},2))
+        old=run({'legacy':'judgment and prose: grok-old\n'},1)
+        self.assertIn('grok-old',str(old['needed']))
+        self.assertFalse(old['changes'])
+
+    def test_T06_panel_efforts(self):
+        available=[]
+        tiers=['low','medium','high','xhigh']
+        for prefix,vendor,family in [('claude-fable-5-2','anthropic','claude-fable'),
+                ('claude-opus-5-5','anthropic','claude'),('gemini-4-neon','google','gemini')]:
+            for level in tiers:
+                slug=prefix+'-'+level+('-fast' if family=='claude' else '')
+                available.append(dict(id=slug,vendor=vendor,effort=level,family=family))
+        for delta,budget in enumerate(['large','medium','small']):
+            result=run(dict(available=available,budget=budget,parentVendor='Anthropic'))
+            a=tiers[2-delta]
+            b=tiers[3-delta]
+            panel=['claude-fable-5-2-'+a,'claude-opus-5-5-'+a+'-fast','gemini-4-neon-'+b]
+            for role in ['arena runners','interrogate reviewers']:
+                self.assertEqual(result['table']['roles'][role],panel)
+                self.assertEqual(result['table']['efforts'][role],[a,a,b])
+                self.assertEqual(result['targets'][role],[a,a,b])
+            self.assertEqual(result['table']['roles']['arena cross-judge pool'],panel[1:])
+            self.assertEqual(result['judge'],panel[-1])
+            again=run(dict(current=result['table'],available=available,parentVendor='Anthropic'))
+            self.assertEqual(again['table'],result['table'])
+        for invalid in ['claude-opus-5-5-high','claude-fable-5-2-high-fast','gemini-4-neon-medium-fast']:
+            run({'available':[dict(id=invalid,family='fixture',vendor='fixture',effort='medium')]},2)
+
+    def test_T08_provider_aliases_and_unknowns(self):
+        for parent,vendor in [('Anthropic','UNKNOWN'),('UNKNOWN','anthropic'),('anthropic','Claude'),
+                ('CLAUDE','Fable'),('Google','Gemini'),('OpenAI','GPT'),('unspecified','two')]:
+            m=dict(id='judge-model',vendor=vendor,effort='high',family='fixture')
+            choice={**ROLES,'arena cross-judge pool':['judge-model']}
+            self.assertIsNone(run(dict(parentVendor=parent,available=[m],choose=choice))['judge'])
+        wrong=dict(id='claude-fable-5-2-high',family='claude-fable',vendor='other',effort='high')
+        choice={**ROLES,'arena cross-judge pool':[wrong['id']]}
+        self.assertIsNone(run(dict(parentVendor='Anthropic',available=[wrong],choose=choice))['judge'])
