@@ -114,3 +114,24 @@ test('T16 connected stack, fixed queue, failed middle, hold and completion',asyn
   assert.equal(done.last.kind,'COMPLETE')
   assert.equal(done.last.merged.length,3)
 })
+
+test('T14/T15 no additional observation after sleeping to the deadline', async()=>{
+  let checks=0
+  const a=await watch({custom:{checksFastPath:async()=>({kind:'checks',checks:[++checks===1?pending:pass]})}})
+  assert.equal(a.code,5)
+  assert.equal(checks,1)
+  assert.equal(a.now,2)
+  let failed=0
+  const b=await watch({custom:{pullRequest:async ctx=>{
+    if(!failed++) throw new WatcherQueryError({kind:'json-parse',retryable:true,detail:'missing'})
+    return {context:ctx,...clean}
+  }}})
+  assert.equal(b.code,5)
+  assert.equal(failed,1)
+  let observations=0
+  const c=await watch({custom:{pullRequest:async ctx=>({context:ctx,...clean,...(++observations>2?merged:{})})}},
+    ['--queued-stack','--base','main','--stack-prs','1'])
+  assert.equal(c.code,5)
+  assert.equal(observations,2)
+})
+

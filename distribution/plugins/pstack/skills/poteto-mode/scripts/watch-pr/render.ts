@@ -6,7 +6,8 @@ function ciCell(row: T.PrSnapshot): string {
   const was = row.ci.hadPreviousPassingCi ? ", was ✅" : "";
   switch (row.ci.kind) {
     case "ci-clean":
-      return "✅";
+      if (row.ci.all.some(check => check.kind === "code-review-gate")) return "hold for approval";
+      return row.ci.github.headRollupState === "SUCCESS" && row.ci.all.some(c => c.kind === "passed") ? "✅" : "unconfirmed";
     case "ci-pending":
       return `⏳ ${row.ci.pending.length} pending${was}`;
     case "ci-failing":
@@ -43,6 +44,7 @@ function mergeCell(row: T.PrSnapshot): string {
     ? "⚠️ conflict"
     : row.facts.mergeStateStatus !== "CLEAN" || row.facts.mergeable !== "MERGEABLE"
       || row.ci.kind !== "ci-clean" || row.ci.github.headRollupState !== "SUCCESS" ||
+      !row.facts.headRefOid || row.ci.all.some(c => c.kind === "code-review-gate") ||
       !row.ci.all.some(c => c.kind === "passed") || row.threads.length
         ? "hold: verify current head and protection" : "✅";
 }
@@ -152,6 +154,8 @@ export function renderPretty(verdict: T.WatcherVerdict): string {
     case "BLOCKER":
       return `${renderBlocker(verdict.blocker)}\n`;
     case "READY": {
+      if (verdict.scope.kind === "single" && verdict.scope.pr.kind === "merged-pr")
+        return "MERGED: observed in " + verdict.scope.pr.baseRefName + " at " + verdict.scope.pr.mergedAt + "\n";
       const detail =
         verdict.scope.kind === "single" && verdict.scope.pr.kind === "ready-pr"
           ? `\nmergeStateStatus=${verdict.scope.pr.proof.ci.github.mergeStateStatus}\nreviewDecision=${verdict.scope.pr.proof.gate.reviewDecision}\nisDraft=${verdict.scope.pr.proof.gate.draft === "draft-allowed"}${verdict.scope.pr.proof.gate.draft === "draft-allowed" ? "\nnote=draft allowed (--allow-draft); leave draft \u2014 do not mark ready" : ""}`
@@ -161,6 +165,7 @@ export function renderPretty(verdict: T.WatcherVerdict): string {
     case "COMPLETE":
       return `COMPLETE: queued stack merged (${verdict.queue.length} PR${verdict.queue.length === 1 ? "" : "s"})\n`;
     case "TIMEOUT":
+      if (verdict.reason.kind === "poll-budget") return "TIMEOUT: observation budget exhausted\n";
       if (verdict.reason.kind === "pending-checks")
         return "TIMEOUT: checks still pending\n";
       if (verdict.reason.kind === "status-unavailable")

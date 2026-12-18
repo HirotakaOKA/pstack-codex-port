@@ -9,26 +9,10 @@ export function assessGitHubMerge(args: {
   readonly mergeStateStatus: T.MergeStateStatus;
   readonly headRollupState: T.RollupState;
 }): T.GitHubMergeAssessment {
-  if (args.mergeStateStatus === "BLOCKED") {
-    if (args.headRollupState === "ERROR" || args.headRollupState === "FAILURE")
-      return {
-        kind: "refused",
-        mergeStateStatus: args.mergeStateStatus,
-        headRollupState: args.headRollupState,
-      };
-    return {
-      kind: "allowed",
-      basis: "rollup",
-      mergeStateStatus: args.mergeStateStatus,
-      headRollupState: args.headRollupState,
-    };
-  }
-  return {
-    kind: "allowed",
-    basis: "merge-state",
-    mergeStateStatus: args.mergeStateStatus,
-    headRollupState: args.headRollupState,
-  };
+  const { mergeStateStatus, headRollupState } = args;
+  if (headRollupState === "ERROR" || headRollupState === "FAILURE")
+    return { kind: "refused", mergeStateStatus, headRollupState };
+  return { kind: "observed", mergeStateStatus, headRollupState };
 }
 async function mergeAssessment(
   reader: T.GitHubReader,
@@ -70,7 +54,7 @@ export async function readSnapshot(args: {
   if (facts.state === "CLOSED")
     return { kind: "closed", context: args.context, facts };
   const threads = await resolveReviewThreads(args.reader, args.context);
-  const checks = await resolveChecks(args.reader, args.context);
+  const checks = await resolveChecks(args.reader, args.context, facts.headRefOid);
   const failed = nonEmpty(
     checks.checks.filter(
       (check): check is T.FailedCheck => check.kind === "failed"
@@ -169,6 +153,7 @@ function gateReason(
   if (row.kind === "merged") return null;
   if (row.kind === "closed") return "closed-without-merge";
   if (row.facts.isDraft && !allowDraft) return "draft-pr";
+  if (row.ci.all.some(check => check.kind === "code-review-gate")) return "protection-or-approval";
   if (row.facts.reviewDecision === "REVIEW_REQUIRED") return "protection-or-approval";
   if (row.ci.kind === "ci-clean") {
     if (row.facts.mergeable !== "MERGEABLE" || row.facts.mergeStateStatus !== "CLEAN")
@@ -200,11 +185,14 @@ function readyContribution(
     return {
       kind: "merged-pr",
       context: row.context,
+      headRefOid: row.facts.headRefOid,
+      baseRefName: row.facts.baseRefName,
       mergedAt: row.facts.mergedAt,
     };
   if (
     row.kind !== "open" ||
     row.ci.kind !== "ci-clean" ||
+    !row.facts.headRefOid ||
     row.threads.length !== 0 ||
     conflictBlocker(row) !== null ||
     gateReason(row, allowDraft) !== null
@@ -214,6 +202,8 @@ function readyContribution(
   if (reviewDecision === "CHANGES_REQUESTED") return null;
   return {
     kind: "ready-pr",
+    headRefOid: row.facts.headRefOid,
+    baseRefName: row.facts.baseRefName,
     context: row.context,
     proof: {
       mergeability: "clear",
@@ -388,7 +378,10 @@ async function pollUntilTerminal<V>(args: {
       : seconds;
     await args.dependencies.clock.sleep(Math.min(seconds, remaining));
   };
+  const expired = () => deadlinePassed(started, args.options, args.dependencies.clock.now());
   while (true) {
+    if (expired())
+      return args.stamp({ kind: "TIMEOUT", terminal: true, exitCode: 5, reason: { kind: "poll-budget" } });
     let result: StepResult<V>;
     try {
       result = await args.step();
@@ -421,7 +414,11 @@ async function pollUntilTerminal<V>(args: {
       await sleep(retryInSeconds);
       continue;
     }
-    if (result.kind === "terminal") return result.verdict;
+    if (result.kind === "terminal") {
+      if (expired())
+        return args.stamp({ kind: "TIMEOUT", terminal: true, exitCode: 5, reason: { kind: "poll-budget" } });
+      return result.verdict;
+    }
     if (result.kind === "sleep") {
       if (
         result.onDeadline !== undefined &&
@@ -429,6 +426,7 @@ async function pollUntilTerminal<V>(args: {
       )
         return result.onDeadline();
       await sleep(result.seconds);
+      if (result.onDeadline && expired()) return result.onDeadline();
     }
   }
 }
@@ -664,6 +662,13 @@ export function evaluateQueue(
   now: number,
   options: T.PollingOptions
 ): QueueEvaluation {
+  let waiting = false;
+  for (const row of orderedRows(state)) {
+    if (row.kind !== "merged") waiting = true;
+    else if (waiting) throw new WatcherQueryError({
+      kind:"snapshot-changed",retryable:false,detail:"non-contiguous queue. Recheck the base and ordering."
+    });
+  }
   const active = activeRows(state);
   if (active.length === 0) {
     const merged = nonEmpty(
@@ -673,6 +678,8 @@ export function evaluateQueue(
               {
                 kind: "merged-pr" as const,
                 context: row.context,
+                headRefOid: row.facts.headRefOid,
+                baseRefName: row.facts.baseRefName,
                 mergedAt: row.facts.mergedAt,
               },
             ]
@@ -838,7 +845,13 @@ export async function runQueued(args: {
               reason: evaluation.reason,
             })
           );
-        return { kind: "sleep", seconds: args.options.interval };
+        return {
+          kind: "sleep", seconds: args.options.interval,
+          onDeadline: () => stamp({
+            kind: "TIMEOUT", terminal: true, exitCode: 5,
+            reason: {kind: "queued-stack", frontier: evaluation.frontier, unmergedCount: activeRows(state).length}
+          })
+        };
       default: {
         const exhaustive: never = evaluation;
         return exhaustive;

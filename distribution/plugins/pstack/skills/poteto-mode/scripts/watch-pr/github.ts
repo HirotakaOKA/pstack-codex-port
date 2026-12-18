@@ -6,7 +6,7 @@ export const REVIEW_THREADS_QUERY =
 export const PR_COMMIT_STATUS_QUERY =
   "\nquery PrCommitStatuses($owner: String!, $repo: String!, $pr: Int!) {\n  repository(owner: $owner, name: $repo) {\n    pullRequest(number: $pr) {\n      commits(last: 50) {\n        nodes {\n          commit {\n            oid\n            statusCheckRollup {\n              state\n            }\n          }\n        }\n      }\n    }\n  }\n}\n";
 export const PR_CHECK_ROLLUP_QUERY =
-  "\nquery PrCheckRollup($owner: String!, $repo: String!, $pr: Int!, $after: String) {\n  repository(owner: $owner, name: $repo) {\n    pullRequest(number: $pr) {\n      commits(last: 1) {\n        nodes {\n          commit {\n            statusCheckRollup {\n              contexts(first: 100, after: $after) {\n                pageInfo {\n                  hasNextPage\n                  endCursor\n                }\n                nodes {\n                  __typename\n                  ... on CheckRun {\n                    name\n                    status\n                    conclusion\n                    detailsUrl\n                  }\n                  ... on StatusContext {\n                    context\n                    state\n                    targetUrl\n                  }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}\n";
+  "\nquery PrCheckRollup($owner: String!, $repo: String!, $pr: Int!, $after: String) {\n  repository(owner: $owner, name: $repo) {\n    pullRequest(number: $pr) {\n      commits(last: 1) {\n        nodes {\n          commit {\n            oid\n            statusCheckRollup {\n              contexts(first: 100, after: $after) {\n                pageInfo {\n                  hasNextPage\n                  endCursor\n                }\n                nodes {\n                  __typename\n                  ... on CheckRun {\n                    name\n                    status\n                    conclusion\n                    detailsUrl\n                  }\n                  ... on StatusContext {\n                    context\n                    state\n                    targetUrl\n                  }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}\n";
 
 interface CommandResult {
   readonly code: number;
@@ -27,8 +27,6 @@ export class ChecksUnavailable extends WatcherQueryError {
     this.name = "ChecksUnavailable";
   }
 }
-const firstLine = (value: string): string =>
-  value.trim().split(/\r?\n/, 1)[0]?.slice(0, 240) ?? "";
 function run(argv: readonly [string, ...string[]]): Promise<CommandResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(argv[0], argv.slice(1), {
@@ -206,8 +204,7 @@ function parsePrUrl(value: string): T.PrContext {
     throw new WatcherQueryError({
       kind: "invalid-context-url",
       retryable: false,
-      rawValue: value,
-      detail: "invalid JSON read",
+      detail: "invalid GitHub pull request URL",
     });
   }
 }
@@ -233,9 +230,9 @@ export function parseFastCheck(value: unknown): T.Check {
   if (bucket === "fail" || ["FAILURE", "ERROR"].includes(state))
     return { ...details, kind: "failed", reportedState: state };
   if (bucket === "pending") return gateOr("pending", details, state);
-  if (bucket === "pass")
+  if (bucket === "pass" && state === "SUCCESS")
     return { ...details, kind: "passed", reportedState: state };
-  if (bucket === "skipping")
+  if (["skipping", "pass"].includes(bucket) && ["SKIPPED", "NEUTRAL"].includes(state))
     return { ...details, kind: "skipped", reportedState: state };
   return { ...details, kind: "failed", reportedState: state };
 }
@@ -406,6 +403,22 @@ export function parsePullRequest(
   context: T.PrContext
 ): T.PullRequestFacts {
   const object = record(value, "pull request");
+  const url = parsePrUrl(string(object.url, "pull request.url"));
+  if (url.owner.toLowerCase() !== context.owner.toLowerCase() ||
+      url.repo.toLowerCase() !== context.repo.toLowerCase() ||
+      url.number !== context.number || object.number !== context.number)
+    throw new WatcherQueryError({kind:"snapshot-changed",retryable:false,detail:"unexpected PR identity"});
+  if (typeof object.headRefOid !== "string" || !/^[0-9a-f]{40}$/.test(object.headRefOid) ||
+      !string(object.headRefName, "pull request.head").trim() ||
+      !string(object.baseRefName, "pull request.base").trim())
+    missing("pull request head or base");
+  if (object.mergedAt !== null) {
+    const stamp = string(object.mergedAt, "pull request.mergedAt");
+    if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(stamp) ||
+        !Number.isFinite(Date.parse(stamp)) ||
+        new Date(stamp).toISOString().slice(0,19) !== stamp.slice(0,19))
+      missing("pull request.mergedAt");
+  }
   if (typeof object.isDraft !== "boolean")
     missing("pull request.isDraft", object.isDraft);
   return {
@@ -454,6 +467,7 @@ function graphqlArgs(
 
 export class GhGitHubReader implements T.GitHubReader {
   expectedBase?: string;
+  single = false;
   async originRepo(): Promise<T.Repository | null> {
     const result = await run(["git", "remote", "get-url", "origin"]);
     return result.code === 0 ? parseRemote(result.stdout) : null;
@@ -479,11 +493,11 @@ export class GhGitHubReader implements T.GitHubReader {
         "--repo",
         `${context.owner}/${context.repo}`,
         "--json",
-        "mergeable,mergeStateStatus,reviewDecision,headRefOid,headRefName,baseRefName,state,mergedAt,isDraft",
+        "number,url,mergeable,mergeStateStatus,reviewDecision,headRefOid,headRefName,baseRefName,state,mergedAt,isDraft",
       ]),
       context
     );
-    if (this.expectedBase && facts.state === "MERGED" && facts.baseRefName !== this.expectedBase)
+    if (this.expectedBase && (this.single || facts.state === "MERGED") && facts.baseRefName !== this.expectedBase)
       throw new WatcherQueryError({kind:"snapshot-changed",retryable:false,detail:"unexpected merge base"});
     return facts;
   }
@@ -555,13 +569,14 @@ export class GhGitHubReader implements T.GitHubReader {
       at(value, ["data", "repository", "pullRequest", "commits", "nodes"]),
       "commits.nodes"
     );
-    if (commits.length === 0) return { checks: [], endCursor: null };
+    if (commits.length !== 1) missing("current PR commit");
     const commit = record(
       at(commits[commits.length - 1], ["commit"]),
       "commit"
     );
+    const oid = string(commit.oid, "rollup.oid");
     if (commit.statusCheckRollup === null)
-      return { checks: [], endCursor: null };
+      return { oid, checks: [], endCursor: null };
     const contexts = record(
       at(commit, ["statusCheckRollup", "contexts"]),
       "contexts"
@@ -577,7 +592,7 @@ export class GhGitHubReader implements T.GitHubReader {
       "contexts.pageInfo.endCursor"
     );
     if (page.hasNextPage && !cursor) missing("check pagination cursor");
-    return { checks, endCursor: page.hasNextPage && cursor ? cursor : null };
+    return { oid, checks, endCursor: page.hasNextPage && cursor ? cursor : null };
   }
   async reviewThreadPage(
     context: T.PrContext,
@@ -615,7 +630,8 @@ export class GhGitHubReader implements T.GitHubReader {
 
 export async function resolveChecks(
   reader: T.GitHubReader,
-  context: T.PrContext
+  context: T.PrContext,
+  head?: string | null
 ): Promise<T.CheckRead> {
   const fast = await reader.checksFastPath(context);
   const direct = fast.kind === "checks" ? nonEmpty(fast.checks) : null;
@@ -625,6 +641,8 @@ export async function resolveChecks(
   const cursors = new Set<string>();
   do {
     const page = await reader.checkRollupPage(context, after);
+    if (head && page.oid !== head)
+      throw new WatcherQueryError({kind:"snapshot-changed",retryable:false,detail:"check rollup for another head"});
     checks.push(...page.checks);
     after = page.endCursor;
     if (after !== null) {
@@ -636,7 +654,7 @@ export async function resolveChecks(
   if (fallback !== null) return { source: "graphql-rollup", checks: fallback };
   const suffix =
     fast.kind === "unusable"
-      ? `fast path exit=${fast.exitCode}; GraphQL rollup was empty${firstLine(fast.stderr) ? `; ${firstLine(fast.stderr)}` : ""}`
+      ? "check reader exited " + fast.exitCode + " and GraphQL rollup was empty"
       : "fast path and GraphQL rollup were empty";
   throw new ChecksUnavailable(`could not read PR checks: ${suffix}`);
 }
@@ -692,13 +710,16 @@ export function orderStack(
   const byHead = new Map(
     open.filter((pr) => !pr.isCrossRepository).map((pr) => [pr.headRefName, pr])
   );
+  if (byNumber.size !== open.length ||
+      byHead.size !== open.filter(pr => !pr.isCrossRepository).length)
+    missing("ambiguous branch or PR number");
   const children = new Map<string, T.OpenPullRequest[]>();
   for (const pr of open)
     children.set(pr.baseRefName, [...(children.get(pr.baseRefName) ?? []), pr]);
   for (const values of children.values())
     values.sort((a, b) => a.number - b.number);
   const start = byNumber.get(context.number);
-  if (start === undefined) return [context];
+  if (start === undefined) missing("stack seed absent from open PRs");
   const down: T.OpenPullRequest[] = [];
   let current = start;
   while (byHead.has(current.baseRefName)) {

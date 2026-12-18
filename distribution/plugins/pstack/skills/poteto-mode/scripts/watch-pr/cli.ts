@@ -62,12 +62,14 @@ export function parseArgs(argv: readonly string[], live: boolean): CliOptions {
   if (live && (!v.live || !v.owner || !v.repo || !(seed || ids.length) ||
       !/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(v.owner) || !/^[A-Za-z0-9_.-]+$/.test(v.repo) ||
       /^\.{1,2}$/.test(v.repo))) throw new Error("missing live scope");
+  if (v.base !== undefined && (!v.base.trim() || v.base !== v.base.trim() || v.stack))
+    throw new Error("use --base for a single PR or a fixed queue");
   if (live && v["queued-stack"] && (!v.base || !ids.length)) throw new Error("missing frozen queue or base");
   return {base:v.base,owner:v.owner ?? null,repo:v.repo ?? null,pr:seed,stackPrs:ids,
     mode:v["queued-stack"] ? "queued-stack" : v.stack ? "stack" : "single",
     statusOnly:!!v["status-only"], pretty:!!v.pretty, polling:{
       interval:positive(v.interval ?? "60"),sweepInterval:positive(v["sweep-interval"] ?? "300"),
-      timeout:positive(v.timeout ?? "0",true),maxQueryErrors:limit,allowDraft:!!v["allow-draft"]}};
+      timeout:positive(v.timeout ?? "0",true),maxQueryErrors:v["status-only"]?1:limit,allowDraft:!!v["allow-draft"]}};
 }
 export interface CliRuntime {
   readonly reader: T.GitHubReader;
@@ -101,7 +103,10 @@ export async function main(
     runtime.stderr(usage + "\n");
     return 64;
   }
-  if (runtime.reader instanceof GhGitHubReader) runtime.reader.expectedBase = options.base;
+  if (runtime.reader instanceof GhGitHubReader) {
+    runtime.reader.expectedBase = options.base;
+    runtime.reader.single = options.mode === "single";
+  }
   const render = options.pretty ? renderPretty : renderJson;
   const emit = (verdict: T.ProgressVerdict): void =>
     runtime.stdout(render(verdict));

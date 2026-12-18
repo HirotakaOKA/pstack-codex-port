@@ -98,23 +98,15 @@ export interface CommitRollup {
 }
 export interface GitHubMergeRefusal {
   readonly kind: "refused";
-  readonly mergeStateStatus: "BLOCKED";
+  readonly mergeStateStatus: MergeStateStatus;
   readonly headRollupState: "ERROR" | "FAILURE";
 }
-export type GitHubMergeAllowed =
-  | {
-      readonly kind: "allowed";
-      readonly basis: "merge-state";
-      readonly mergeStateStatus: Exclude<MergeStateStatus, "BLOCKED">;
-      readonly headRollupState: RollupState;
-    }
-  | {
-      readonly kind: "allowed";
-      readonly basis: "rollup";
-      readonly mergeStateStatus: "BLOCKED";
-      readonly headRollupState: Exclude<RollupState, "ERROR" | "FAILURE">;
-    };
-export type GitHubMergeAssessment = GitHubMergeAllowed | GitHubMergeRefusal;
+export interface GitHubMergeObserved {
+  readonly kind: "observed";
+  readonly mergeStateStatus: MergeStateStatus;
+  readonly headRollupState: RollupState;
+}
+export type GitHubMergeAssessment = GitHubMergeObserved | GitHubMergeRefusal;
 interface CiBase {
   readonly source: CheckRead["source"];
   readonly all: NonEmpty<Check>;
@@ -141,7 +133,7 @@ export type CiClean = CiBase & {
   readonly kind: "ci-clean";
   readonly failed: readonly [];
   readonly pending: readonly [];
-  readonly github: GitHubMergeAllowed;
+  readonly github: GitHubMergeObserved;
 };
 export type CiState = CiFailing | CiGithubRejected | CiPending | CiClean;
 export type PrSnapshot =
@@ -160,6 +152,8 @@ export type PrSnapshot =
     };
 export interface ReadyPr {
   readonly kind: "ready-pr";
+  readonly headRefOid: string;
+  readonly baseRefName: string;
   readonly context: PrContext;
   readonly proof: {
     readonly mergeability: "clear";
@@ -174,6 +168,8 @@ export interface ReadyPr {
 }
 export interface MergedPr {
   readonly kind: "merged-pr";
+  readonly headRefOid: string | null;
+  readonly baseRefName: string;
   readonly context: PrContext;
   readonly mergedAt: string | null;
 }
@@ -232,7 +228,6 @@ export type QueryFailure =
       readonly kind: "invalid-context-url";
       readonly retryable: false;
       readonly detail: string;
-      readonly rawValue: string;
     };
 /**
  * `frontier` names the lowest unmerged PR that is actually waiting, and
@@ -341,6 +336,7 @@ export type TimeoutVerdict = Terminal<"TIMEOUT", 5> & {
         readonly kind: "pending-checks";
         readonly pending: NonEmpty<PendingCheck>;
       }
+    | { readonly kind: "poll-budget" }
     | { readonly kind: "status-unavailable"; readonly failure: QueryFailure }
     | {
         readonly kind: "queued-stack";
@@ -381,6 +377,7 @@ export type ChecksFastPath =
       readonly stderr: string;
     };
 export interface RollupPage {
+  readonly oid: string;
   readonly checks: readonly Check[];
   readonly endCursor: string | null;
 }
