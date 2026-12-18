@@ -1,0 +1,18 @@
+{
+  "stage": "triage",
+  "channel": "CEXAMPLE",
+  "expectedChannel": "CEXAMPLE",
+  "root": "1000000000.000123",
+  "parent": "1000000000.000123",
+  "parentPresent": true,
+  "topLevel": true,
+  "workerHasSlack": false,
+  "isolationVerified": true,
+  "trackerAccepted": false,
+  "duplicate": false,
+  "priorUnknown": false,
+  "withinBudget": true,
+  "objection": false,
+  "verdictCount": 0,
+  "classificationVerified": true
+}
