@@ -14,5 +14,6 @@
   "withinBudget": true,
   "objection": false,
   "verdictCount": 0,
-  "classificationVerified": true
+  "classificationVerified": true,
+  "replyConfirmed": false
 }

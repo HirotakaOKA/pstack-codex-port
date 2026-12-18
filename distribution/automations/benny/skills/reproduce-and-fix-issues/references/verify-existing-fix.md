@@ -1,5 +1,7 @@
 # Verify an existing fix
 
+Manual rehearsal only. No external calls or posts. Use approved isolated local builds and supplied evidence. Status and reply text are drafts.
+
 Use this mode when an open pull request or merged commit plausibly fixes the report.
 
 The existing artifact owns the fix. Verify it. Do not edit it, author a competing patch, or open another pull request.
@@ -64,9 +66,9 @@ Do not stop at compilation or tests. The after result must come from a running p
 
 The baseline reproduces twice and the patched build resolves it twice.
 
-- Mark operations status as verified.
+- Draft operations status as verified.
 - Link the artifact.
-- Post one concise source-thread reply after the source preflight.
+- Draft one concise source-thread reply after the source preflight.
 - Include the before and after result.
 - Open no pull request.
 
@@ -74,9 +76,9 @@ The baseline reproduces twice and the patched build resolves it twice.
 
 The symptom appears on both baseline and patched builds.
 
-- Mark operations status as reproduced but not fixed.
+- Draft operations status as reproduced but not fixed.
 - Link the artifact and say it did not resolve the symptom.
-- Post the normal confirmed-repro source update if the run has not already used it.
+- Draft the normal confirmed-repro source update if the run has not already used it.
 - Open no competing pull request.
 
 ### Inconclusive
@@ -86,7 +88,7 @@ The baseline does not reproduce, the patched app cannot run, or the evidence doe
 - Do not claim success.
 - State which half could not be measured.
 - Keep the result in the operations thread or run output.
-- Post nothing in the source thread unless a direct question requires an answer.
+- Do not post. Draft an answer only to a direct question.
 
 ## Cleanup
 

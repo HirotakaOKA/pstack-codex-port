@@ -20,15 +20,15 @@ Trigger:
 }
 ```
 
-The creation intent should describe this as a new top-level report in the configured source Slack channel.
+The synthetic input represents a new top-level report in the configured source Slack channel.
 
 Treat the source channel and root thread timestamp as immutable. If either is missing or does not match configuration, stop without posting or writing to the issue tracker.
 
-The committed operational file owns classification, attachment review, cause tracing, routing, dedupe, tracker writes, and the final verdict. Post no progress messages. Never post a root message in the source channel.
+The committed operational file owns classification, attachment review, cause tracing, routing, dedupe, proposed tracker actions, and the unsent verdict. Post no progress messages. Never post a root message in the source channel.
 
-The coordinator is the only Slack poster. Any delegated worker must be read-only, return findings only, and receive an explicit ban on every Slack write action.
+The coordinator alone prepares unsent drafts. Any delegated worker must be read-only, return findings only, and receive an explicit ban on every Slack write action.
 
-End the single verdict with exactly one configured marker:
+End the single unsent verdict with exactly one configured marker:
 
 ```text
 [benny:bug]

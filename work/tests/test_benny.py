@@ -6,7 +6,8 @@ from check import DIST, PLUGIN, UP, read
 PACK = DIST / 'automations/benny'
 GOOD = json.loads(read(PACK / 'example.json'))
 REPRO = dict(GOOD, stage='reproduce', sender='COORD', trustedSender='COORD', verdictCount=1,
-             markers=['bug'], assigned=False, existingFix=False, controlVerified=True,
+             markers=['bug'], verdictParent=GOOD['root'], assigned=False, baselineRuns=2,
+             patchedRuns=2, rootCauseVerified=True, regressionChecks=True, existingFix=False, controlVerified=True,
              reproduced=True, evidenceVerified=True, boundedFix=True, fixVerified=True,
              rejectionWindowClear=True, draftAllowed=True)
 
@@ -24,7 +25,7 @@ class Benny(unittest.TestCase):
         for changed,reason in [
             ({'topLevel':False},'source'),({'parent':'0.999999'},'source'),({'parentPresent':False},'source'),
             ({'workerHasSlack':True},'isolation'),({'isolationVerified':False},'isolation'),
-            ({'duplicate':True},'dedupe'),({'priorUnknown':True},'dedupe'),
+            ({'duplicate':True},'dedupe'),({'replyConfirmed':True},'dedupe'),({'replyConfirmed':None},'dedupe'),({'priorUnknown':True},'dedupe'),
             ({'trackerAccepted':True},'reconcile-compensation'),({'verdictCount':1},'verdict'),
             ({'objection':True},'stop'),({'withinBudget':False},'stop')]:
             self.verdict(dict(GOOD, **changed), 1, reason)
@@ -35,7 +36,11 @@ class Benny(unittest.TestCase):
         for changed,reason in [
             ({'sender':'IMPOSTOR'}, 'identity-or-marker'),({'markers':['other']},'identity-or-marker'),
             ({'markers':['bug','performance']},'identity-or-marker'),({'assigned':True},'owner'),
-            ({'controlVerified':False},'control'),({'fixVerified':False},'fix-evidence'),
+            ({'controlVerified':False},'control'),({'existingFix':True,'controlVerified':False},'control'),
+            ({'baselineRuns':1},'reproduction-evidence'),({'baselineRuns':'2'},'reproduction-evidence'),
+            ({'verdictParent':'1000.123456'},'identity-or-marker'),({'reproduced':None},'reproduction-evidence'),
+            ({'patchedRuns':1},'fix-evidence'),({'rootCauseVerified':False},'fix-evidence'),
+            ({'regressionChecks':False},'fix-evidence'),({'fixVerified':False},'fix-evidence'),
             ({'draftAllowed':False},'fix-evidence'),({'rejectionWindowClear':False},'fix-evidence')]:
             self.verdict(dict(REPRO, **changed),1,reason)
         self.verdict(dict(REPRO, existingFix=True),0,'verify-existing-fix')
@@ -51,3 +56,15 @@ class Benny(unittest.TestCase):
         self.assertIn('preview only',bot)
         self.assertIn('200 response acknowledges receipt alone',bot)
         self.assertNotIn('sudo',bot)
+
+    def test_T18_manual_only(self):
+        import re
+        for name in ['triage-issue-reports','reproduce-and-fix-issues']:
+            rel = 'automations/benny/skills/'+name+'/SKILL.md'
+            src, port=read(UP/rel),read(DIST/rel)
+            self.assertEqual(re.findall(r'^## (\d+)\.',src,re.M),re.findall(r'^## (\d+)\.',port,re.M))
+            self.assertIn('Manual draft mode',port)
+            self.assertIn('No external',port)
+            self.assertNotRegex(port,r'(?im)^(?:- |\d+\. )?(?:Post one|Open a draft pull request|Send only|Create small ordered commits)')
+        for p in PACK.rglob('*.mjs'):
+            self.assertNotRegex(read(p),r'node:(https?|net|child_process)|\bfetch\(')
