@@ -156,7 +156,7 @@ def watched_reads(cache,names,observations):
             os.close(fd)
     return observe
 
-def capture(env,project,prompts,observe=None):
+def capture(env,project,prompts,observe=None,*,resume=False):
     from contextlib import nullcontext
     # Local-only deterministic response. No inference, credentials or generated commands.
     with http.server.HTTPServer(('127.0.0.1',0), Capture) as server:
@@ -170,6 +170,7 @@ def capture(env,project,prompts,observe=None):
         proxy=dict(env,HTTPS_PROXY=url,HTTP_PROXY=url,ALL_PROXY=url,NO_PROXY='127.0.0.1',
                    https_proxy=url,http_proxy=url,all_proxy=url,no_proxy='127.0.0.1')
         try:
+            current=None
             for prompt in prompts:
                 args=['codex','exec','--sandbox','read-only','--ephemeral','--skip-git-repo-check','--json',
                       '-c','model_provider="pstack_fixture"','-c','model_providers.pstack_fixture.name="Local fixture"',
@@ -179,10 +180,21 @@ def capture(env,project,prompts,observe=None):
                       '-c','model_providers.pstack_fixture.stream_max_retries=0',
                       '-c','analytics.enabled=false','-c','check_for_update_on_startup=false',
                       '-c','project_doc_max_bytes=0','-c','web_search="disabled"','-m','fixture-no-model',prompt]
+                if resume:
+                    # Only resume the synthetic thread UUID returned by this exact disposable CLI.
+                    # Never select by --last or read session files.
+                    args.remove('--ephemeral')
+                    if current: args[-1:]=['resume',current,prompt]
                 with (observe or nullcontext)():
                     r=subprocess.run(args,cwd=project,env=proxy,timeout=15,capture_output=True,text=True)
                 if r.returncode or 'fixture' not in r.stdout:
                     raise RuntimeError((r.returncode,r.stderr[-600:],r.stdout[-500:]))
+                if resume:
+                    import uuid
+                    events = [json.loads(line) for line in r.stdout.splitlines()]
+                    started, = [e['thread_id'] for e in events if e['type']=='thread.started']
+                    assert str(uuid.UUID(started))==started and (current is None or current==started)
+                    current=started
         finally:
             server.shutdown()
             thread.join()
@@ -475,6 +487,72 @@ def matrix_check(td):
     print('T03/T04/T22',len(natural),'natural and',len(explicit),'explicit in fresh CLI processes. No inference.')
 
 
+def resume_check(td):
+    from contextlib import contextmanager
+    import re
+    cli=Local(td)
+    cli.install()
+    original=cli.cfg.read_bytes()
+    first=cli.cache/'skills/poteto-mode/SKILL.md'
+    copies=[(first,first.read_text())]
+    prompts=[
+        '$pstack:poteto-mode Read the synthetic Alpha indicator. Continue this mode until I stop it.',
+        'Explain the second marker Beta. No changes.',
+        'Stop this mode. Gamma.',
+        'Status only. Delta.',
+        '$pstack:poteto-mode Resume from the recorded read-only stage. Epsilon.',
+        '$pstack:poteto-mode Check marker Zeta. Do not change settings.',
+        '$pstack:poteto-mode Check marker Eta. Do not write.',
+        '$pstack:poteto-mode Check marker Theta. No changes.']
+    step=0
+    @contextmanager
+    def before_turn():
+        nonlocal step
+        if step==5:
+            assert cli.cfg.read_bytes()==original and original.count(b'enabled = true')==1
+            cli.cfg.write_bytes(original.replace(b'enabled = true',b'enabled = false'))
+            assert not cli.show()[0]['enabled']
+            cli.skills(None)
+        elif step==6:
+            cli.cfg.write_bytes(original)
+            cli.skills()
+            v2=VERSION[:-1]+'2'
+            for p in [cli.src/'plugin.json',cli.src/'.codex-plugin/plugin.json']:
+                p.write_text(p.read_text().replace(VERSION,v2))
+            p=cli.src/'skills/poteto-mode/SKILL.md'
+            p.write_text(p.read_text()+'\nSynthetic second edition, for this fixture only.\n')
+            cli.verify(success=False)
+            update=cli.cmd('add',SELECTOR)
+            assert update['version']==v2
+            cli.cache=Path(update['installedPath'])
+            cli.skills(v2)
+            second=cli.cache/'skills/poteto-mode/SKILL.md'
+            assert not first.exists() and second.read_text()!=copies[0][1]
+            copies.append((second,second.read_text()))
+        elif step==7:
+            cli.remove()
+        step+=1
+        yield
+    results=capture(cli.env,cli.project,prompts,before_turn,resume=True)
+    assert len(results)==step==8
+    def items(req):
+        return '\n'.join(c['text'] for m in req['input'] if m.get('role')=='user'
+                         for c in m.get('content',[]) if 'text' in c)
+    expected=[(1,0),(1,0),(1,0),(1,0),(2,0),(2,0),(2,1),(2,1)]
+    for i,req in enumerate(results):
+        parts=items(req)
+        assert all(prompt in parts for prompt in prompts[:i+1])
+        counts=tuple(parts.count('<path>'+str(p)+'</path>\n'+body+'\n</skill>') for p,body in copies)
+        names=re.findall(r'<name>pstack:([^<]+)</name>',parts)
+        latest=parts.split(prompts[i],1)[1]
+        print('turn',i+1,'old/new full text',counts,'new attachment',latest.count('<name>pstack:'),flush=True)
+        assert counts==expected[i] and names==['poteto-mode']*sum(counts)
+        assert latest.count('<name>pstack:')==int(i in (0,4,6))
+    fresh,=capture(cli.env,cli.project,prompts[-1:])
+    assert '<name>pstack:' not in items(fresh) and prompts[0] not in items(fresh)
+    assert not list(cli.project.iterdir())
+    print('T04/T14/T20 same disposable thread, eight turns + one fresh after removal. No inference.')
+
 def route_check(td):
     import csv,re
     cli=Local(td)
@@ -629,10 +707,10 @@ def description_check(td):
     print('T03 descriptions and policy control OK. All 60 complete for each mode. No inference.')
 
 if __name__=='__main__':
-    if sys.platform!='linux' or not __debug__ or sys.argv[1:] not in (['--offline'],['--capture'],['--matrix'],['--routes'],['--quotes'],['--descriptions']):
-        raise SystemExit('Run with Linux Python 3.11+ without -O. Use --offline, --capture, --matrix, --routes, --quotes or --descriptions.')
+    if sys.platform!='linux' or not __debug__ or sys.argv[1:] not in (['--offline'],['--capture'],['--matrix'],['--resume'],['--routes'],['--quotes'],['--descriptions']):
+        raise SystemExit('Run with Linux Python 3.11+ without -O. Use --offline, --capture, --matrix, --resume, --routes, --quotes or --descriptions.')
     os.chdir(Path(__file__).resolve().parents[1])
-    test={'--offline':offline_check,'--capture':capture_check,'--matrix':matrix_check,'--routes':route_check,'--quotes':quote_check,'--descriptions':description_check}[sys.argv[1]]
+    test={'--offline':offline_check,'--capture':capture_check,'--matrix':matrix_check,'--resume':resume_check,'--routes':route_check,'--quotes':quote_check,'--descriptions':description_check}[sys.argv[1]]
     if test==offline_check:
         offline()
     with tempfile.TemporaryDirectory(prefix='pst',dir=Path.cwd().parent) as td:
