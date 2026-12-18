@@ -110,6 +110,29 @@
     "external integrations",
     "live child agents",
     "TLC and Lean executables",
-    "CLI 0.176.0+ runtime"
-  ]
+    "CLI 0.176.0 itself and versions other than the two explicitly tested"
+  ],
+  "stable_cli_follow_up": {
+    "date_utc": "2026-12-18",
+    "codex": "0.179.0",
+    "os": "Linux x86_64",
+    "product_tree": "ecfad48d64d0edac9a55a9591c996200c1680b34",
+    "test_commit": "ab117195a88fef5530b68b00e5fc4ec447eac5b0",
+    "notes": "stable-cli.md",
+    "registered": 60,
+    "implicit_candidates": [
+      "setup-pstack"
+    ],
+    "default_omits_descriptions": true,
+    "cli_exec_loopback": {
+      "matrix": 190,
+      "descriptions_and_control": 44,
+      "quotes": 69
+    },
+    "real_model_inference": false,
+    "evidence": [
+      "tests/stable-call-evidence.tsv",
+      "tests/stable-quote-evidence.tsv"
+    ]
+  }
 }

@@ -2,6 +2,8 @@
 
 2026-12-18 UTC。A6・A7・T03・T04・T22 の追加検証。**初期一覧に名前があること、OS がファイルを読んだこと、本文がモデルへの入力に含まれたこと、モデルが手順を選択したことを分ける。** 最後の判断には実モデルが必要で、今回は未実施。
 
+[安定版 0.179.0 の実測](stable-cli.md) を追加した。以下の個別記録は初回の 0.172.0-alpha.2 でのもの。
+
 ## 仕様と版
 
 [公式の説明表示](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli) と [任意のメタデータ](https://learn.chatgpt.com/docs/build-skills#optional-metadata) を確認した。初期一覧は 0.175.0 まで説明付き、0.176.0 から名前と場所が標準。`[features]` の `omit_skill_descriptions = false` は説明を戻したいときのオプトイン。`agents/openai.yaml` の `policy.allow_implicit_invocation` は省略時 true、false なら明示選択は残したまま暗黙の選択を外す。両者は独立している。
@@ -10,7 +12,7 @@
 |---|---|---|---|
 |0.172.0-alpha.2|[false、開発中](https://github.com/openai/codex/blob/3abf31016e5dce07567454292571151829135df0/codex-rs/features/src/lib.rs#L2155-L2160)|[ホスト提供側](https://github.com/openai/codex/blob/3abf31016e5dce07567454292571151829135df0/codex-rs/ext/skills/src/provider/host.rs#L164-L172)|配備済みの Linux CLI と同じ版表示。実走と原コード。バイナリのビルド来歴は未照合|
 |0.176.0|[true、安定版](https://github.com/openai/codex/blob/131c5624e2f3e6f26b062c41594b1a53d8eb1981/codex-rs/features/src/lib.rs#L2335-L2340)|[ホスト提供側](https://github.com/openai/codex/blob/131c5624e2f3e6f26b062c41594b1a53d8eb1981/codex-rs/ext/skills/src/provider/host.rs#L164-L172)|原コードのみ|
-|0.179.0|[true、安定版](https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs#L2360-L2365)|[ホスト提供側](https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/ext/skills/src/provider/host.rs#L168-L193)|原コードのみ|
+|0.179.0|[true、安定版](https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs#L2360-L2365)|[ホスト提供側](https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/ext/skills/src/provider/host.rs#L168-L193)|原コードと [Linux 実走](stable-cli.md)|
 
 0.179.0 の [プラグインの名前空間](https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/ext/skills/src/loader/host.rs#L260-L274)、[メタデータを取り込む箇所](https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/ext/skills/src/loader/host.rs#L343-L381)、[YAML の policy](https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/skills/src/metadata.rs#L83-L98)、[未指定時の扱い](https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/skills/src/model.rs#L22-L28) を追った。候補から外す処理は無効化とは別の分岐。[説明を省く場合の組み立て](https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/ext/skills/src/catalog_prompt.rs#L70-L82) と [選択された本文の読込みと切詰め](https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/ext/skills/src/host_prompt.rs#L81-L103) も別。後者には [8,000 バイトの定数](https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/ext/skills/src/render.rs#L24-L28) がある。M7 の長い入口の分冊後も、末尾を含め全文を比較した。
 
@@ -30,11 +32,11 @@
 |false|setup-pstack|あり|同左|本文添付なし|
 |false、policy 反転|teach|あり|同左|本文添付なし|
 
-Cursor 独自キーの解釈には頼らず、M1 で用意した原名の59件の false と setup-pstack の true を維持した。実環境の設定変更は不要。説明が候補にないことは、別の指示や明示したモードからの読込みを禁止するアクセス制御にはならない。`--matrix` はさらに自然文130件と60件の単独明示を検査する。**実モデルが説明だけで選べる割合、負例での誤発火率、0.176.0 以降のバイナリ、Desktop・Cloud の挙動は未測定。** 実機の追加検証時も同じ入力、設定、モデルと版を記録し、本文の添付、モデルによる追加読込み、利用者への保存確認を別々に観測する。
+Cursor 独自キーの解釈には頼らず、M1 で用意した原名の59件の false と setup-pstack の true を維持した。実環境の設定変更は不要。説明が候補にないことは、別の指示や明示したモードからの読込みを禁止するアクセス制御にはならない。`--matrix` はさらに自然文130件と60件の単独明示を検査する。**実モデルが説明だけで選べる割合、負例での誤発火率、0.176.0 そのもの、Desktop・Cloud の挙動は未測定。** 実機の追加検証時も同じ入力、設定、モデルと版を記録し、本文の添付、モデルによる追加読込み、利用者への保存確認を別々に観測する。
 
 ## 引用も明示指定に見える反例
 
-0.172.0-alpha.2 を使い `python3 -B work/native_cli.py --quotes` を上記と同じ使い捨て環境で実行した。[69件の結果](tests/quote-evidence.tsv) は `literal` が各原名1件ずつ、ほかは追加9条件である。本文のない行は `-` とした。[0.179.0 のテキスト言及処理](https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/skills/src/selection.rs#L97-L109) でも入力文の言及から選ぶ経路がある。後の版でも同じ引用結果になるかは実走が必要。
+0.172.0-alpha.2 を使い `python3 -B work/native_cli.py --quotes` を上記と同じ使い捨て環境で実行した。[69件の結果](tests/quote-evidence.tsv) は `literal` が各原名1件ずつ、ほかは追加9条件である。本文のない行は `-` とした。[0.179.0 のテキスト言及処理](https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/skills/src/selection.rs#L97-L109) でも入力文の言及から選ぶ経路がある。追加で実走した [0.179.0 の69件](tests/stable-quote-evidence.tsv) でも引用結果は一致した。
 
 |入力例|入力への添付|
 |---|---|

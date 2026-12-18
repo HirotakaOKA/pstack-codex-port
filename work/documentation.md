@@ -2,6 +2,10 @@
 
 [計画](plans.md) ・ [要求](prompt.md) ・ [実装規約](implement.md) ・ [フェーズ0](../README.md)
 
+## Linux 安定版の追加確認
+
+[Codex CLI 0.179.0 の結果、証跡と再現手順](stable-cli.md) を追加。2026-12-18 UTC、同じ配布 tree で実 CLI の登録・解除と固定応答303回を確認。0.172.0-alpha.2 と比較すると、正式名の引用も本文が添付される点は同じで、初期一覧の説明は既定で省略されるようになった。以下の372回は当初の CLI での結果。追加試験は外部推論や既存設定の変更を伴わない。
+
 ## 最終版と追試先
 
 [利用者向けの配布枝](https://github.com/HirotakaOKA/pstack-codex-port/tree/codex) ・ [試験結果](verification.md) ・ [再レビュー](review.md) ・ [明示・引用・再開の証跡](invocation.md) ・ [機械可読の照合記録](release.json)
