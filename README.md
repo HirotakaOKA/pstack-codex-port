@@ -14,7 +14,9 @@
 2. **作業プロジェクトのルート**で、同じ Codex プロファイルの新しい会話を開き、`$pstack:poteto-mode` を選びます。作業プロジェクトの `.agents/skills/` にスキルを個別コピーする必要はありません。
 3. **任意:** 専用の子エージェントを使うときだけ、配布元の [`plugins/pstack/roles/`](distribution/plugins/pstack/roles/) から必要な `.toml` を作業プロジェクト直下の `.codex/agents/` へ同名でコピーします。既存ファイルは上書きしません。配役を保存する場合のみ `$pstack:setup-pstack` で、プロジェクト直下の `.codex/pstack-models.json` を指定できます。
 
-`upstream/`、調査文書、作業ブランチは導入不要です。導入・更新・解除の詳細は [配布ガイド](distribution/README.md) を参照してください。
+**更新時は取得したブランチに合わせます。** `main` を取得した場合は `git pull --ff-only origin main` の後、`distribution/` 内で照合・再導入します。配布用の `codex` を取得した場合は `git pull --ff-only origin codex` の後、そのフォルダのルートで同じ作業を行います。
+
+`upstream/`、調査文書、作業ブランチは導入不要です。詳しい手順は [配布ガイド](distribution/README.md) を参照してください。
 
 ## 以下は移植前の事前調査（フェーズ 0）
 
