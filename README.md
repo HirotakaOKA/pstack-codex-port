@@ -18,6 +18,19 @@
 
 `upstream/`、調査文書、作業ブランチは導入不要です。詳しい手順は [配布ガイド](distribution/README.md) を参照してください。
 
+## 任意のプロジェクトスキル `manage-agent-memory`
+
+後から使う開発知見を、根拠や対象の版と一緒に探し、依頼したときだけ記録できます。pstack がなくても使えます。作業の再開は従来の `recall` や `poteto-mode`、判断ログは `show-me-your-work`、スキルの改善案は `reflect` が引き続き担当します。
+
+1. `main` の [companion/manage-agent-memory](companion/manage-agent-memory/) を使います。`codex` 枝と `distribution/` には含まれません。対象プロジェクトのスキル一覧や配置先に同名のものがあれば、上書きや二重配置を避けてください。
+2. Linux・Windows とも、選んだプロジェクトのルートに `.agents/skills/manage-agent-memory/` を新規作成し、上記フォルダー内の5ファイルを、サブフォルダーを保ったままコピーします。リンクやジャンクションは使いません。プラグインの再登録や設定変更は不要です。
+3. 対象プロジェクトで Codex を開き、スキル一覧で配置したパスのものを選び、`$manage-agent-memory` と明示します。見えない場合は新しいセッションで確認してください。名前を説明するだけなら `manage-agent-memory` と書きます。CLI では引用内の `$` 付きの名前にも本文が添付されます。
+
+- 参照例　`$manage-agent-memory 商品コードの取り込みに関する知見と根拠を教えて。変更はしないで。`
+- 更新例　`$manage-agent-memory 今回確認した先頭ゼロの扱いを、対象版と根拠を添えてこのプロジェクトの知見に記録して。`
+
+既存の保存規約が優先です。新規の既定は `knowledge/<category>/<slug>.md` で、[書式](companion/manage-agent-memory/references/record.md)と[架空の例](companion/manage-agent-memory/references/example.md)を参照できます。Codex が記録手順を実施します。安全に YAML や競合を確認できない場合は保存を保留します。常駐処理や専用の検査プログラムはありません。解除時は今回配置したスキルだけを検出範囲外へ移し、記録は残します。
+
 ## 以下は移植前の事前調査（フェーズ 0）
 
 この節以降の記述は、移植を始める前の記録です。
