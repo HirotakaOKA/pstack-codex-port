@@ -1,4 +1,14 @@
-# pstack を Codex で使うための事前調査
+# pstack for Codex
+
+本家 pstack 0.15.51 の非公式 Codex 移植版です。
+
+- **利用・インストール:** [配布ブランチ `codex`](https://github.com/HirotakaOKA/pstack-codex-port/tree/codex) を取得し、そちらの導入ガイドに従ってください。リポジトリのルート全体を配布物として登録しないでください。
+- **配布内容の参照:** [`distribution/`](distribution/) に検証済み配布コミット [`246b7554`](https://github.com/HirotakaOKA/pstack-codex-port/commit/246b7554218a275e6c0cf0053188dc85872c5692) と同一の内容を収録しています。
+- **移植の作業記録:** [`codex-work`](https://github.com/HirotakaOKA/pstack-codex-port/tree/codex-work/work) に分離しています。Linux CLI 0.179.0 の呼び出しは検証済みです。Windows 実機、Desktop、Cloud、実モデルとの操作同等性は未検証です。
+
+## 以下は移植前の事前調査（フェーズ 0）
+
+この節以降の記述は、移植を始める前の記録です。
 
 **フェーズ 0 ｜ 2026-12-18 ｜ Cursor 版 pstack 0.15.51**
 
@@ -38,7 +48,7 @@ pstack の狙いは、少ない変更で問題を解き、実物で結果を確�
 | 許諾 | [MIT 全文](upstream/pstack/LICENSE) と著作権表示を原位置に保持。外部依存物や他のプラグイン、モノレポのタグ・履歴は含めていない |
 | 初期化 | [422095fddc8821b289424010b616accc1aac9cb5](https://github.com/HirotakaOKA/pstack-codex-port/commit/422095fddc8821b289424010b616accc1aac9cb5) は空のリポジトリに出典文書 1 件だけを置いたコミット |
 | 初回の原本取り込み | [90418440fd020c0ebd19d69d859a969e737490a4](https://github.com/HirotakaOKA/pstack-codex-port/commit/90418440fd020c0ebd19d69d859a969e737490a4) に全原本と展開後の照合値を保存。調査文書はこの後に別コミットで追加 |
-| 検算手順 | [provenance/README.md](provenance/README.md) と [ファイルごとの SHA-256](provenance/SHA256SUMS)。[初回取り込みから main までの変更](https://github.com/HirotakaOKA/pstack-codex-port/compare/90418440fd020c0ebd19d69d859a969e737490a4...main) で原本と調査文書の境界を確認できる |
+| 検算手順 | [provenance/README.md](provenance/README.md) と [ファイルごとの SHA-256](provenance/SHA256SUMS)。[初回取り込みから main までの変更](https://github.com/HirotakaOKA/pstack-codex-port/compare/90418440fd020c0ebd19d69d859a969e737490a4...aee4263ca643e629b18924763220794a7e268439) で原本と調査文書の境界を確認できる |
 
 ## 調査の境界
 
