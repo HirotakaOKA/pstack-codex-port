@@ -6,6 +6,16 @@
 - **配布内容の参照:** [`distribution/`](distribution/) に検証済み配布コミット [`246b7554`](https://github.com/HirotakaOKA/pstack-codex-port/commit/246b7554218a275e6c0cf0053188dc85872c5692) と同一の内容を収録しています。
 - **移植の作業記録:** [`codex-work`](https://github.com/HirotakaOKA/pstack-codex-port/tree/codex-work/work) に分離しています。Linux CLI 0.179.0 の呼び出しは検証済みです。Windows 実機、Desktop、Cloud、実モデルとの操作同等性は未検証です。
 
+## Codex プロジェクトへの導入（CLI）
+
+**通常は、作業プロジェクトに pstack のファイルをコピーしません。** [配布ブランチ `codex`](https://github.com/HirotakaOKA/pstack-codex-port/tree/codex) を作業プロジェクトの外に取得し、フォルダごと固定の場所に置きます。`main` を取得済みなら、その中の `distribution/` を配布元にできます。配布元内の `.agents/plugins/` と `plugins/pstack/` は相対位置を変えないでください。
+
+1. **配布元のルート**（`.agents/plugins/marketplace.json` がある場所）で `node pstack.mjs verify` を実行します。[同名の登録がないことを確認後](distribution/README.md#codex-cli-に導入する)、`codex plugin marketplace add . --json`、次に `codex plugin add pstack@pstack-local --json` を実行します。
+2. **作業プロジェクトのルート**で、同じ Codex プロファイルの新しい会話を開き、`$pstack:poteto-mode` を選びます。作業プロジェクトの `.agents/skills/` にスキルを個別コピーする必要はありません。
+3. **任意:** 専用の子エージェントを使うときだけ、配布元の [`plugins/pstack/roles/`](distribution/plugins/pstack/roles/) から必要な `.toml` を作業プロジェクト直下の `.codex/agents/` へ同名でコピーします。既存ファイルは上書きしません。配役を保存する場合のみ `$pstack:setup-pstack` で、プロジェクト直下の `.codex/pstack-models.json` を指定できます。
+
+`upstream/`、調査文書、作業ブランチは導入不要です。導入・更新・解除の詳細は [配布ガイド](distribution/README.md) を参照してください。
+
 ## 以下は移植前の事前調査（フェーズ 0）
 
 この節以降の記述は、移植を始める前の記録です。
