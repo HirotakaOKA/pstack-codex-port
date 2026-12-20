@@ -33,6 +33,13 @@ node distribution/pstack.mjs verify --project "../対象プロジェクト"
 - [知見集](knowledge/README.md) は個別に参照できます。プロジェクトの規約や知見を自動で置き換えません。記録用のスキルを選ぶ場合は次の手順を使います。
 - [移植時の検証記録](https://github.com/HirotakaOKA/pstack-codex-port/tree/codex-work/work) は参考資料です。記録用の枝や旧配布枝 `codex` は導入に使いません。
 
+### おすすめの外部 Codex スキル
+
+- [caveman](https://github.com/juliusbrussee/caveman): 進捗報告や説明を短くしたいときに便利です。[上流の導入ガイド](https://github.com/juliusbrussee/caveman/blob/main/INSTALL.md)を参照し、まずは対象プロジェクトに `caveman` スキルだけを入れ、必要な会話で呼び出すのがおすすめです。
+- [ponytail](https://github.com/dietrichgebert/ponytail): 既存コードの再利用や最小差分を優先し、不要な抽象化を避けたいときに便利です。[上流のスキル](https://github.com/dietrichgebert/ponytail/blob/main/skills/ponytail/SKILL.md)を確認し、対象プロジェクトのスキルとして個別に導入するのがおすすめです。
+
+どちらも任意です。pstack の配布物には同梱せず、`copy-project` でも入りません。まずは対象プロジェクトだけに配置し、プロキシや起動フックは有効にせず試してください。
+
 ## 任意のプロジェクトスキル `manage-agent-memory`
 
 後から使う開発知見を、根拠や対象の版と一緒に探し、依頼したときだけ記録できます。pstack がなくても使えます。作業の再開は従来の `recall` や `poteto-mode`、判断ログは `show-me-your-work`、スキルの改善案は `reflect` が引き続き担当します。
