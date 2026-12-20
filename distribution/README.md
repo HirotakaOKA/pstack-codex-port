@@ -14,40 +14,63 @@ Lauren Tan の [pstack 0.15.51](https://github.com/cursor/plugins/tree/8519d086d
 
 ## 取得と確認
 
-利用権限のあるアカウントで、信頼できる新しいフォルダーに取得します。取得には Git、プラグインの確認と補助コマンドには Node.js を使います。Node 24 系を推奨します。Node、Git、gh、Java は確認済みのインストールを利用してください。補助処理は Git、gh、既定の Java を信頼できる PATH の絶対ディレクトリから探します。作業フォルダー自体と相対ディレクトリは候補外です。Windows ではネイティブの Node と Git を使い、WSL のパスを混ぜないでください。`codex plugin --help` で `marketplace`、`add`、`list`、`remove` が使える版を用意します。
+配布元は `main` の `distribution/` です。Linux と Windows のいずれも Git、Node.js（24 系を推奨）、`codex plugin --help` に `marketplace`、`add`、`list`、`remove` がある Codex CLI を使います。Windows ではネイティブの Node と Git を使い、WSL のパスを混ぜないでください。補助処理で使う Git、gh、Java などは信頼できる絶対ディレクトリから探します。取り込みに gh や Java は不要です。
+
+対象プロジェクトの外に clone し、信頼したコミットと HEAD を照合します。各コマンドが成功した場合だけ次に進みます。
 
 ```sh
-git clone --depth 1 --single-branch --branch codex https://github.com/HirotakaOKA/pstack-codex-port.git
+git clone --single-branch --branch main https://github.com/HirotakaOKA/pstack-codex-port.git
 cd pstack-codex-port
 git rev-parse HEAD
-codex --version
-codex plugin --help
+cd distribution
+node pstack.mjs verify
 ```
 
-配布元の SHA と一致することを先に確認します。このフォルダーは導入後も同じ場所に置いてください。信頼済みの内容を基にした照合用の入口は、設定を変更せず、通信もしません。
+以下の表の実行場所はこの README がある `distribution/` です。`PROJECT` は対象ルートの絶対パスに置き換えます。
 
-|操作|Linux|PowerShell|CMD|
-|---|---|---|---|
-|ファイルを照合|`./pstack.sh verify`|`.\pstack.ps1 verify`|`pstack.cmd verify`|
-|呼び出し一覧|`./pstack.sh list`|`.\pstack.ps1 list`|`pstack.cmd list`|
-|説明を読む|`./pstack.sh show poteto-mode`|`.\pstack.ps1 show poteto-mode`|`pstack.cmd show poteto-mode`|
+| 操作 | Linux | PowerShell | CMD |
+| --- | --- | --- | --- |
+| 配布元の照合 | `./pstack.sh verify` | `.\pstack.ps1 verify` | `pstack.cmd verify` |
+| 対象への初回コピー | `./pstack.sh copy-project "PROJECT"` | `.\pstack.ps1 copy-project "PROJECT"` | `pstack.cmd copy-project "PROJECT"` |
+| 配置の照合 | `./pstack.sh verify --project "PROJECT"` | `.\pstack.ps1 verify --project "PROJECT"` | `pstack.cmd verify --project "PROJECT"` |
+| 呼び出し一覧 | `./pstack.sh list` | `.\pstack.ps1 list` | `pstack.cmd list` |
+| 説明を読む | `./pstack.sh show poteto-mode` | `.\pstack.ps1 show poteto-mode` | `pstack.cmd show poteto-mode` |
 
-どの OS でも `node pstack.mjs verify` が使えます。既存ポリシーで PowerShell スクリプトが制限される場合も設定を緩める必要はありません。正常時は 0、照合や入力の異常は 2、ラッパーで Node が見つからない場合は 127 です。`SHA256SUMS` は改変や混入の検知用です。取得元の真正性は Git の SHA と配布元で確認します。
+どの OS でも先頭のラッパーを `node pstack.mjs` に置き換えられます。PowerShell の実行ポリシーを緩める必要はありません。正常時は 0、照合・入力・コピーの異常は 2、ラッパーで Node が見つからない場合は 127 です。`SHA256SUMS` は改変や混入の検知用です。
+
+## 対象へコピーする
+
+1. プロジェクトの状態と、下の登録手順の同名チェックを先に確認します。コピー先は管理下の既存ディレクトリにし、同時編集を止めます。ホームや Codex の設定ディレクトリを対象にせず、リンクやジャンクションを経由しないでください。
+2. `node pstack.mjs copy-project "PROJECT"` で **`.agents/plugins/marketplace.json` と `plugins/pstack/` 全体だけ**を対象ルートから同じ位置に置きます。配布元のフォルダー名 `distribution` は付きません。定義の `./plugins/pstack` は対象ルート基準です。配置先が既存、または大文字小文字だけが違う名前があれば停止します。既存の定義を置き換えたり、他のファイルを同期・削除したりしません。設定変更や通信も行いません。
+3. `node pstack.mjs verify --project "PROJECT"` でこの2か所だけを照合します。対象の他のプラグインやスキル、設定、未コミットの作業が残っているかも差分で確認します。Git 管理する場合は無視設定、実行属性と改行変換に注意し、別の checkout でも照合します。配布元の `.gitattributes` はプロジェクト全体に適用しないでください。
+4. 途中の入出力エラーでは新規ファイルが残り得ます。既存作業を守るため自動で消しません。登録を止め、作業前と比較し、追加したものだけを確認します。
+
+### Git で他の端末へ渡す場合
+
+改行変換が有効な環境では、プロジェクトの管理者と相談し、必要な場合だけ既存の `.gitattributes` に次の2行を追記します。自動では編集しません。必ず最初の `git add` より前に、既存の属性や規約と矛盾しないことを確認します。
+
+```gitattributes
+/.agents/plugins/marketplace.json -text
+/plugins/pstack/** -text
+```
+
+Windows から Linux に渡す場合は、Git の実行属性を保持してください。対象の `git ls-files --stage -- plugins/pstack` と clone 側の `git ls-files --stage -- distribution/plugins/pstack` を比べ、特に `100755` の6ファイルが同じかを確認します。
 
 ## Codex CLI に導入する
 
-各コマンドの結果を読み、成功したときだけ次へ進んでください。標準 CLI が対象の Codex プロファイルにローカルの配布元とプラグインを登録します。本体のインストールでフック、MCP、予定、外部サービス、専用の子エージェントは追加しません。確認した CLI は Linux の `0.172.0-alpha.2` です。
+**コピーだけならここで終了です。** 以下は明示的に有効化する場合の操作で、同じ Codex プロファイルを使う他のプロジェクトにも影響します。実行場所は **対象プロジェクトのルート** です。信頼するプロジェクトだけを登録してください。フック、MCP、予定、外部サービス、専用の子エージェントは追加しません。
 
-1. `codex plugin marketplace list --json` と `codex plugin list --marketplace pstack-local --json` を確認します。同名の配布元の `sourceType` が `local` でない場合や `source` がこの絶対パスと違う場合は停止します。別の pstack、無効にしている既存版、以前のキャッシュがあれば、所有者と目的を確かめるまで変更しません。
-2. 未登録なら、この README のあるフォルダーで `codex plugin marketplace add . --json` を実行します。`marketplaceName` が `pstack-local`、`installedRoot` がこの場所であることを確認します。
-3. 導入する場合だけ `codex plugin add pstack@pstack-local --json` を実行します。結果の `installedPath` を控え、`node pstack.mjs verify --cache "実際のinstalledPath"` でファイルを照合します。`plugins/pstack` は配布元なので指定できません。一致が示すのは指定した別フォルダーの内容だけです。実際の導入先と有効状態を次の手順で確認します。
-4. `codex plugin list --marketplace pstack-local --json` で `pstack@pstack-local`、版、`enabled` と `source.path` を照合します。新しい会話で `$` または `/skills` から目的の pstack を選びます。候補が重なる場合はパスを見て選び、識別不能なら止めます。表示されないときは [導入の確認](docs/guide/01-setup.md) を参照してください。
+1. `codex plugin marketplace list --json` と `codex plugin list --marketplace pstack-local --json` を確認します。同名の配布元が `local` 以外、または `source` が対象ルートと異なる場合は停止します。別の pstack、無効化済みの版、既存キャッシュがある場合も所有者と意図を確認するまで変更しません。
+2. 未登録なら `codex plugin marketplace add . --json` を実行します。`marketplaceName` が `pstack-local`、`installedRoot` が対象ルートであることを確認します。
+3. `codex plugin add pstack@pstack-local --json` が返した `installedPath` を控えます。**clone の `distribution/` に戻って** `node pstack.mjs verify --cache "実際のinstalledPath"` で照合します。コピーした `plugins/pstack/` をキャッシュとして指定しないでください。照合だけでは有効化を証明できません。
+4. **対象ルート**で `codex plugin list --marketplace pstack-local --json` を確認します。`pstack@pstack-local`、版 `0.15.51-codex.1`、`enabled`、`source.path` が対象の `plugins/pstack/` であることを照合します。新しい会話で `$` または `/skills` から `$pstack:poteto-help` を選びます。候補が重なる場合は出所を確認できるまで止めます。[導入の確認](docs/guide/01-setup.md) も参照してください。
 
 ## 更新と解除
 
 **更新・無効化・解除の後は新しい会話で確認します。** 既存の会話を再開すると、以前に添付された手順は履歴に残ります。更新前後の手順が並ぶ可能性もあります。進行中の作業は先に止め、必要な状態だけを記録してください。新しい会話では現在の登録元・版・対象 SHA と未完了の操作を確認し、以前の権限や成否を推測で引き継がないでください。
 
-- **更新**　変更のない同じ配布フォルダーで、信頼できる次の版に更新します。Git なら `git status --short` と `git pull --ff-only origin codex` を使えます。競合や手元の変更があれば止めます。新しい SHA、`verify`、配布元を再確認し、同じ `codex plugin add pstack@pstack-local --json` で導入して、キャッシュと版を再照合します。ローカル配布元に Git 用の marketplace upgrade は不要です。
+- **従来の登録**　旧配布枝や `distribution/` を直接登録していた場合、既存の配布元を移動・削除しないでください。引き続き同じ配布元を使えます。対象ルートへ切り替える場合だけ、利用中の他のプロジェクトを確認し、同意を得て旧登録を解除してから、上の手順で登録します。同名の登録を2か所に重ねません。
+- **更新**　clone 側の `main` で `git status --short`、変更がないことを確認してから `git pull --ff-only origin main` を使います。新しい SHA と配布元を検証します。対象の2か所は前回版と比較し、独自変更があれば停止します。所有者が更新を選んだ場合だけ前回分を別の安全な場所に退避し、初回と同じコピーと照合を行います。登録元と対象の一致を確認して `codex plugin add pstack@pstack-local --json` を実行し、版とキャッシュを再照合します。
 - **解除**　対象と配布元を再確認し、実行中の作業を止めてから `codex plugin remove pstack@pstack-local --json` を実行します。一覧で解除を確認後、この専用配布元も不要なら `codex plugin marketplace remove pstack-local --json` を実行し、一覧を再確認します。任意で作った配役ファイル、記録やプロジェクト設定は自動で消しません。変更前の内容と比べ、本人が追加したものだけを個別に戻します。
 - **途中で失敗したら**　配布元とプラグインの一覧を再読します。登録だけ済んでいれば、原因が解消したことと登録先を確認してから導入に戻れます。書込み拒否があれば停止し、権限やサンドボックスを緩めないでください。導入の成否が不明なまま削除や再登録を重ねないでください。キャッシュが異なる場合は使用を停止し、既存作業を保全します。
 

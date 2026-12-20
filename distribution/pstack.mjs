@@ -1,11 +1,14 @@
 import { createHash } from 'node:crypto'
-import { lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { constants, copyFileSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = dirname(fileURLToPath(import.meta.url))
-const prefix = 'plugins/pstack/'
-const usage = 'pstack verify [--cache INSTALLED_PATH] | list | show NAME | --help'
+const catalog = '.agents/plugins/marketplace.json'
+const pluginPath = 'plugins/pstack'
+const prefix = pluginPath + '/'
+const usage = 'pstack verify [--cache INSTALLED_PATH | --project PROJECT_ROOT] | copy-project PROJECT_ROOT | list | show NAME | --help'
 const [command = '--help', ...args] = process.argv.slice(2)
 const safeName = /^[a-z0-9-]+$/
 function expect(ok, reason) {
@@ -25,7 +28,7 @@ function inventory() {
     expect(m[2] !== 'SHA256SUMS' && !map.has(m[2]), 'Duplicate checksum entry.')
     map.set(m[2], m[1])
   }
-  for (const required of ['README.md', 'pstack.mjs', '.agents/plugins/marketplace.json',
+  for (const required of ['README.md', 'pstack.mjs', catalog,
     prefix + 'plugin.json', prefix + '.codex-plugin/plugin.json', prefix + 'LICENSE'])
     expect(map.has(required), 'Missing checksum for ' + required)
   return map
@@ -60,6 +63,62 @@ function compare(folder, expected, source) {
   expect(!unseen.size, 'Missing ' + unseen.values().next().value)
 }
 
+function inside(parent, child) {
+  const rel = relative(parent, child)
+  return !isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep)
+}
+
+// Only the catalog file and plugin directory belong to pstack. Never replace
+// their parents, follow a link into another project, or merge a marketplace.
+function project(input, map, files, copy) {
+  const target = resolve(input)
+  expect(lstatSync(target).isDirectory() && !relative(target, realpathSync(target)),
+    'Select an existing project directory without links or junctions.')
+  expect(!inside(root, target) && !inside(target, root), 'Keep the project separate from the distribution.')
+  const reserved = [homedir(), join(homedir(), '.codex'), join(homedir(), '.agents'), process.env.CODEX_HOME]
+  expect(!reserved.some(p => p && !relative(resolve(p), target)), 'Select a project, not a user or Codex home.')
+  const parents = ['.agents', '.agents/plugins', 'plugins']
+  const absent = []
+  for (const sub of [...parents, catalog, pluginPath]) {
+    const path = join(target, sub)
+    const parent = dirname(path)
+    if (!absent.includes(parent)) {
+      const name = basename(path)
+      expect(!readdirSync(parent).some(n => n !== name && n.toLowerCase() === name),
+        'Case conflict at ' + sub)
+    }
+    const st = lstatSync(path, { throwIfNoEntry: false })
+    if (parents.includes(sub)) {
+      if (!st && copy) absent.push(path)
+      else expect(st?.isDirectory(), 'Missing directory or unsafe link at ' + sub)
+    } else if (copy) {
+      expect(!st, 'Already exists: ' + sub + '. No overwrite. Use verify --project to check a previous copy.')
+    }
+  }
+
+  const manifest = join(target, catalog)
+  const dest = join(target, pluginPath)
+  if (copy) {
+    for (const dir of absent) mkdirSync(dir)
+    mkdirSync(dest)
+    for (const file of files.keys()) {
+      const out = join(dest, file)
+      mkdirSync(dirname(out), { recursive: true })
+      copyFileSync(join(root, pluginPath, file), out, constants.COPYFILE_EXCL)
+    }
+  }
+  // Publish the catalog last, only after the plugin tree passed verification.
+  compare(dest, files, false)
+  if (copy) copyFileSync(join(root, catalog), manifest, constants.COPYFILE_EXCL)
+  const st = lstatSync(manifest)
+  expect(st.isFile() && st.nlink === 1 &&
+    (process.platform === 'win32' || !(st.mode & 0o111)) &&
+    createHash('sha256').update(readFileSync(manifest)).digest('hex') === map.get(catalog),
+    'Unexpected marketplace file. Leave the project catalog intact.')
+  console.log('pstack | ' + (files.size + 1) + ' project files match' +
+    (copy ? ' | copied only, no Codex registration' : ''))
+}
+
 function inspect() {
   const map = inventory()
   compare(root, map, true)
@@ -72,15 +131,27 @@ function inspect() {
   expect(plugin.name === 'pstack' && plugin.version === '0.15.51-codex.1' &&
     names.length === 60 && names.every(n => safeName.test(n) && map.has(prefix + 'skills/' + n + '/agents/openai.yaml')),
     'Unexpected pstack version or skill inventory.')
-  if (command === 'verify') {
+  const files = new Map([...map].filter(([f]) => f.startsWith(prefix)).map(([f,h]) => [f.slice(prefix.length),h]))
+  if (command === 'copy-project' || (command === 'verify' && args[0] === '--project')) {
+    const copy = command === 'copy-project'
+    const folder = args[copy ? 0 : 1]
+    expect(args.length === (copy ? 1 : 2) && folder.trim() && !folder.startsWith('-'), usage)
+    const entry = JSON.parse(readFileSync(join(root, catalog), 'utf8'))
+    const [item] = entry.plugins
+    expect(entry.name === 'pstack-local' && entry.plugins.length === 1 && item.name === plugin.name &&
+      item.source.source === 'local' && item.source.path === './' + pluginPath &&
+      item.policy.installation === 'AVAILABLE', 'Unexpected marketplace definition.')
+    project(folder, map, files, copy)
+  } else if (command === 'verify') {
     expect(!args.length || (args.length === 2 && args[0] === '--cache' && args[1].trim()), usage)
     if (args.length) {
-      const files = new Map([...map].filter(([f]) => f.startsWith(prefix)).map(([f,h]) => [f.slice(prefix.length),h]))
       const target = resolve(args[1])
       const source = join(root, prefix)
       const installed = lstatSync(target, { bigint: true })
       const original = lstatSync(source, { bigint: true })
-      expect(installed.isDirectory() && realpathSync(target) !== realpathSync(source) &&
+      const actual = realpathSync(target)
+      const projectSource = join(dirname(dirname(actual)), pluginPath)
+      expect(installed.isDirectory() && relative(projectSource, actual) && actual !== realpathSync(source) &&
         (installed.dev !== original.dev || installed.ino !== original.ino),
         'Use the separate installedPath returned by Codex, not the source directory.')
       compare(target, files, false)

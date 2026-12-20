@@ -1,28 +1,43 @@
 # pstack for Codex
 
-本家 pstack 0.15.51 の非公式 Codex 移植版です。
+Lauren Tan の pstack 0.15.51 を Codex に移植した非公式版です。**配布元はこの `main` の [`distribution/`](distribution/) です。** ほかのブランチや外部の部品を取得せず、既存プロジェクトに持ち込めます。エージェントに任せる場合は、[取り込み範囲と停止条件](AGENTS.md) と対象ルートを指定してください。
 
-- **利用・インストール:** [配布ブランチ `codex`](https://github.com/HirotakaOKA/pstack-codex-port/tree/codex) を取得し、そちらの導入ガイドに従ってください。リポジトリのルート全体を配布物として登録しないでください。
-- **配布内容の参照:** [`distribution/`](distribution/) に検証済み配布コミット [`246b7554`](https://github.com/HirotakaOKA/pstack-codex-port/commit/246b7554218a275e6c0cf0053188dc85872c5692) と同一の内容を収録しています。
-- **移植の作業記録:** [`codex-work`](https://github.com/HirotakaOKA/pstack-codex-port/tree/codex-work/work) に分離しています。Linux CLI 0.179.0 の呼び出しは検証済みです。Windows 実機、Desktop、Cloud、実モデルとの操作同等性は未検証です。
+## 既存プロジェクトに取り込む
 
-## Codex プロジェクトへの導入（CLI）
+信頼できる場所に対象プロジェクトと分けて clone します。Linux、Windows PowerShell、CMD ともに同じ Node.js コマンドを使えます。[同名の登録と配置先](distribution/README.md#codex-cli-に導入する) を先に確認し、各行の成功を確認してから次へ進んでください。
 
-**通常は、作業プロジェクトに pstack のファイルをコピーしません。** [配布ブランチ `codex`](https://github.com/HirotakaOKA/pstack-codex-port/tree/codex) を作業プロジェクトの外に取得し、フォルダごと固定の場所に置きます。`main` を取得済みなら、その中の `distribution/` を配布元にできます。配布元内の `.agents/plugins/` と `plugins/pstack/` は相対位置を変えないでください。
+```sh
+git clone --single-branch --branch main https://github.com/HirotakaOKA/pstack-codex-port.git
+cd pstack-codex-port
+git rev-parse HEAD
+node distribution/pstack.mjs verify
+node distribution/pstack.mjs copy-project "../対象プロジェクト"
+node distribution/pstack.mjs verify --project "../対象プロジェクト"
+```
 
-1. **配布元のルート**（`.agents/plugins/marketplace.json` がある場所）で `node pstack.mjs verify` を実行します。[同名の登録がないことを確認後](distribution/README.md#codex-cli-に導入する)、`codex plugin marketplace add . --json`、次に `codex plugin add pstack@pstack-local --json` を実行します。
-2. **作業プロジェクトのルート**で、同じ Codex プロファイルの新しい会話を開き、`$pstack:poteto-mode` を選びます。作業プロジェクトの `.agents/skills/` にスキルを個別コピーする必要はありません。
-3. **任意:** 専用の子エージェントを使うときだけ、配布元の [`plugins/pstack/roles/`](distribution/plugins/pstack/roles/) から必要な `.toml` を作業プロジェクト直下の `.codex/agents/` へ同名でコピーします。既存ファイルは上書きしません。配役を保存する場合のみ `$pstack:setup-pstack` で、プロジェクト直下の `.codex/pstack-models.json` を指定できます。
+`../対象プロジェクト` は実在するルートに置き換えます。信頼するコミットと HEAD を照合してから実行します。`copy-project` は次の2か所だけを新設します。手作業なら `distribution/` を起点に、隠しファイル、実行属性、改行を保ち、同じ相対パスへコピーしてください。
 
-**更新時は取得したブランチに合わせます。** `main` を取得した場合は `git pull --ff-only origin main` の後、`distribution/` 内で照合・再導入します。配布用の `codex` を取得した場合は `git pull --ff-only origin codex` の後、そのフォルダのルートで同じ作業を行います。
+| 必須の取り込み元 | 対象ルートからの配置先 |
+| --- | --- |
+| [`distribution/.agents/plugins/marketplace.json`](distribution/.agents/plugins/marketplace.json) | `.agents/plugins/marketplace.json` |
+| [`distribution/plugins/pstack/`](distribution/plugins/pstack/) 全体（ライセンスを含む） | `plugins/pstack/` |
 
-`upstream/`、調査文書、作業ブランチは導入不要です。詳しい手順は [配布ガイド](distribution/README.md) を参照してください。
+- **競合したら停止します。** どちらかが既にある、リンクを経由する、他の登録と名前が重なる場合は上書き・自動結合しません。配置済みならまず `verify --project` で照合します。途中で失敗した場合も差分を確認してから判断します。
+- 配置先のパスに `distribution/` は含めません。`.agents/`、`plugins/`、`.codex/` の一括置換、スキル60件の個別展開、リポジトリ全体のコピーは不要です。README、AGENTS、検証用スクリプト、調査資料、`upstream/`、`knowledge/`、`automations/` はコピー対象外です。
+- **配置と有効化は別です。** `251 project files match` と対象の Git 差分を確認します。登録を希望する場合だけ、[登録先の確認と導入](distribution/README.md#codex-cli-に導入する) に従い、**対象プロジェクトのルート**で `codex plugin marketplace add . --json`、`codex plugin add pstack@pstack-local --json` を実行します。登録はその Codex プロファイルに影響します。
+- 導入時に返る `installedPath` を使って clone 側で `node distribution/pstack.mjs verify --cache "実際のinstalledPath"` を実行します。対象で新しい会話を開き、`$pstack:poteto-help` を選べることを確認します。[更新・解除と従来の登録](distribution/README.md#更新と解除) も参照してください。
+
+## 任意の追加
+
+- [専用の子エージェント](distribution/plugins/pstack/roles/) を使う場合だけ、取り込み後の `plugins/pstack/roles/` から必要な `.toml` を同名で対象の `.codex/agents/` に置きます。既存の名前や設定と競合したら停止します。`.codex/agents/knowledge-luna.toml` はこのリポジトリの `companion/` を参照する知見整備用で、pstack の導入対象外です。
+- [知見集](knowledge/README.md) は個別に参照できます。プロジェクトの規約や知見を自動で置き換えません。記録用のスキルを選ぶ場合は次の手順を使います。
+- [移植時の検証記録](https://github.com/HirotakaOKA/pstack-codex-port/tree/codex-work/work) は参考資料です。記録用の枝や旧配布枝 `codex` は導入に使いません。
 
 ## 任意のプロジェクトスキル `manage-agent-memory`
 
 後から使う開発知見を、根拠や対象の版と一緒に探し、依頼したときだけ記録できます。pstack がなくても使えます。作業の再開は従来の `recall` や `poteto-mode`、判断ログは `show-me-your-work`、スキルの改善案は `reflect` が引き続き担当します。
 
-1. `main` の [companion/manage-agent-memory](companion/manage-agent-memory/) を使います。`codex` 枝と `distribution/` には含まれません。対象プロジェクトのスキル一覧や配置先に同名のものがあれば、上書きや二重配置を避けてください。
+1. `main` の [companion/manage-agent-memory](companion/manage-agent-memory/) を使います。プラグイン本体とは別に配置します。対象プロジェクトのスキル一覧や配置先に同名のものがあれば、上書きや二重配置を避けてください。
 2. Linux・Windows とも、選んだプロジェクトのルートに `.agents/skills/manage-agent-memory/` を新規作成し、上記フォルダー内の5ファイルを、サブフォルダーを保ったままコピーします。リンクやジャンクションは使いません。プラグインの再登録や設定変更は不要です。
 3. 対象プロジェクトで Codex を開き、スキル一覧で配置したパスのものを選び、`$manage-agent-memory` と明示します。見えない場合は新しいセッションで確認してください。名前を説明するだけなら `manage-agent-memory` と書きます。CLI では引用内の `$` 付きの名前にも本文が添付されます。
 
