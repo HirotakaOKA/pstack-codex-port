@@ -1,6 +1,6 @@
 # 既存の Codex プロジェクトへ pstack を取り込む場合
 
-取り込みの依頼がある場合に限り適用する。対象ルートと依頼範囲を先に確認し、[配布ガイド](distribution/README.md) の各手順を成功時のみ進める。説明やサンプルは操作の許可を与えない。
+以下の1〜5は pstack 本体の取り込みを依頼された場合だけ適用する。対象ルートと依頼範囲を先に確認し、[配布ガイド](distribution/README.md) の各手順を成功時のみ進める。説明やサンプルは操作の許可を与えない。
 
 1. 対象の外にある `main` の clone を使う。信頼した SHA と `git rev-parse HEAD` を照合し、clone 直下で `node distribution/pstack.mjs verify`。対象の未コミット変更、既存設定、登録済みの同名プラグインと配布元を確認する。
 2. 必須の配置は次の2か所だけ。**左の `distribution/` を除いた相対パスを保つ。** 本体の `.codex-plugin/` や LICENSE を落とさない。
@@ -12,6 +12,14 @@
 
 ## 任意の範囲と禁止事項
 
-- 個別に依頼されたときだけ、`distribution/plugins/pstack/roles/<名前>.toml` → `<対象>/.codex/agents/<名前>.toml`、または `companion/manage-agent-memory/` → `<対象>/.agents/skills/manage-agent-memory/`。既存の同名定義やリンクがあれば停止する。
+- 専用の子エージェントは個別に依頼された場合だけ、`distribution/plugins/pstack/roles/<名前>.toml` を `<対象>/.codex/agents/<名前>.toml` に置く。同名定義やリンクがあれば停止する。
 - ディレクトリを丸ごと同期しない。リポジトリ直下の `.codex/`（Luna を含む）、`knowledge/`、`upstream/`、調査・履歴・テスト資料、README、AGENTS、`.gitattributes`、検証ツール、`distribution/automations/` を移さない。プラグイン内のスキルを二重配置しない。
 - ユーザー設定の変更、承認やサンドボックスの緩和、Hook・MCP・自動化の登録、外部への書き込みは取り込みの範囲外。
+
+## 任意の manage-agent-memory を導入する場合
+
+pstack とは独立した任意スキル。`copy-project` には含めない。スキルの導入が明示された場合だけ、[README の手順](README.md) で進める。
+
+1. 同名のスキル、既存の配置先、リンクやジャンクションがあれば上書き・結合せず停止する。
+2. `main` の clone の `.agents/skills/manage-agent-memory/` だけを `<対象>/.agents/skills/manage-agent-memory/` へ同じ構成でコピーする。5ファイルの一致と既存スキルの温存を確認する。プラグイン登録やユーザー設定の変更は不要。
+3. 対象で新しいセッションを開き、`/skills` または `$` で配置したパスと `$manage-agent-memory` を確認する。呼び出しは明示時のみ。導入や動作確認を知見の記録依頼とみなさない。

@@ -29,8 +29,8 @@ node distribution/pstack.mjs verify --project "../対象プロジェクト"
 
 ## 任意の追加
 
-- [専用の子エージェント](distribution/plugins/pstack/roles/) を使う場合だけ、取り込み後の `plugins/pstack/roles/` から必要な `.toml` を同名で対象の `.codex/agents/` に置きます。既存の名前や設定と競合したら停止します。`.codex/agents/knowledge-luna.toml` はこのリポジトリの `companion/` を参照する知見整備用で、pstack の導入対象外です。
-- [知見集](knowledge/README.md) は個別に参照できます。プロジェクトの規約や知見を自動で置き換えません。記録用のスキルを選ぶ場合は次の手順を使います。
+- [専用の子エージェント](distribution/plugins/pstack/roles/) を使う場合だけ、取り込み後の `plugins/pstack/roles/` から必要な `.toml` を同名で対象の `.codex/agents/` に置きます。既存の名前や設定と競合したら停止します。`.codex/agents/knowledge-luna.toml` はこのリポジトリの `manage-agent-memory` を参照する知見整備用で、pstack の導入対象外です。
+- [知見集](knowledge/README.md) は個別に参照できます。プロジェクトの規約や知見を自動で置き換えません。記録する場合は下の `manage-agent-memory` を選べます。
 - [移植時の検証記録](https://github.com/HirotakaOKA/pstack-codex-port/tree/codex-work/work) は参考資料です。記録用の枝や旧配布枝 `codex` は導入に使いません。
 
 ### おすすめの外部 Codex スキル
@@ -44,14 +44,24 @@ node distribution/pstack.mjs verify --project "../対象プロジェクト"
 
 後から使う開発知見を、根拠や対象の版と一緒に探し、依頼したときだけ記録できます。pstack がなくても使えます。作業の再開は従来の `recall` や `poteto-mode`、判断ログは `show-me-your-work`、スキルの改善案は `reflect` が引き続き担当します。
 
-1. `main` の [companion/manage-agent-memory](companion/manage-agent-memory/) を使います。プラグイン本体とは別に配置します。対象プロジェクトのスキル一覧や配置先に同名のものがあれば、上書きや二重配置を避けてください。
-2. Linux・Windows とも、選んだプロジェクトのルートに `.agents/skills/manage-agent-memory/` を新規作成し、上記フォルダー内の5ファイルを、サブフォルダーを保ったままコピーします。リンクやジャンクションは使いません。プラグインの再登録や設定変更は不要です。
-3. 対象プロジェクトで Codex を開き、スキル一覧で配置したパスのものを選び、`$manage-agent-memory` と明示します。見えない場合は新しいセッションで確認してください。名前を説明するだけなら `manage-agent-memory` と書きます。CLI では引用内の `$` 付きの名前にも本文が添付されます。
+**この clone で使う場合**　`main` のルートで Codex の新しいセッションを開くと、[標準配置](https://developers.openai.com/api/reference/cli) の [`.agents/skills/manage-agent-memory/`](.agents/skills/manage-agent-memory/) が探索されます。プラグイン登録やユーザー設定の変更は不要です。
+
+**既存プロジェクトに追加する場合**　pstack の `copy-project` には含まれません。必要な場合だけ、Linux・Windows 共通の次の手順で取り込みます。
+
+1. 対象のスキル一覧と配置先を確認します。同名スキル、既存の配置先、リンクやジャンクションがある場合は上書き・二重配置せず停止します。
+2. 対象直下に `.agents/skills/` がなければ作ります。clone の **`.agents/skills/manage-agent-memory/` だけ**を、対象の **`.agents/skills/manage-agent-memory/`** へサブフォルダーごとコピーします。`.agents/` 全体や `knowledge/` は移しません。
+3. clone 直下で次のコマンドを実行し、5ファイルに差分がないことを確認します。パスは実際の対象に置き換えます。
+
+```sh
+git diff --no-index --no-ext-diff --no-textconv -- .agents/skills/manage-agent-memory "../対象プロジェクト/.agents/skills/manage-agent-memory"
+```
+
+**呼び出しの確認**　対象で新しいセッションを開き、`/skills` または `$` で配置先の `SKILL.md` を確認し、`$manage-agent-memory` と明示します。[暗黙呼び出しは無効](https://learn.chatgpt.com/docs/build-skills#optional-metadata) です。参照だけでは書き込みません。引用でも本文が添付されることがあるため、名前だけを尋ねるときは `manage-agent-memory` と書きます。
 
 - 参照例　`$manage-agent-memory 商品コードの取り込みに関する知見と根拠を教えて。変更はしないで。`
 - 更新例　`$manage-agent-memory 今回確認した先頭ゼロの扱いを、対象版と根拠を添えてこのプロジェクトの知見に記録して。`
 
-既存の保存規約が優先です。新規の既定は `knowledge/<category>/<slug>.md` で、[書式](companion/manage-agent-memory/references/record.md)と[架空の例](companion/manage-agent-memory/references/example.md)を参照できます。Codex が記録手順を実施します。安全に YAML や競合を確認できない場合は保存を保留します。常駐処理や専用の検査プログラムはありません。解除時は今回配置したスキルだけを検出範囲外へ移し、記録は残します。
+既存の保存規約が優先です。新規の既定は `knowledge/<category>/<slug>.md` で、[書式](.agents/skills/manage-agent-memory/references/record.md)と[架空の例](.agents/skills/manage-agent-memory/references/example.md)を参照できます。Codex が記録手順を実施します。安全に YAML や競合を確認できない場合は保存を保留します。常駐処理や専用の検査プログラムはありません。解除時は今回配置したスキルだけを検出範囲外へ移し、記録は残します。
 
 ## 以下は移植前の事前調査（フェーズ 0）
 
